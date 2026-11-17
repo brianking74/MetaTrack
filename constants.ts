@@ -39,6 +39,8 @@ export const PAYMENT_TERMS_TEXT = 'Expense claims will be paid within 30 days.';
 export const EXPENSES_PILOT_EMAILS: string[] = [
   'test.staff@metabev.com',   // <- dedicated test account (see EXPENSES_RUNBOOK.md)
   'daniel.wong@meta-bev.com', // <- multi-submission test account (Admin Hub, Oct 2026)
+  'hr@meta-bev.com',          // <- line manager for siksikc@meta-bev.com (client UAT, Nov 2026)
+  'siksikc@meta-bev.com',     // <- staff test claimant; claims route to hr@meta-bev.com
 ];
 
 export const isExpensePilotUser = (email?: string | null): boolean =>
