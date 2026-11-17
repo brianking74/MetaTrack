@@ -62,6 +62,10 @@ Supabase SQL Editor, then deploy the new code. Rows submitted before this change
    - `FINANCE_EMAIL` = the mailbox that should receive "please pay this claim" notices
    - `MAIL_FROM` = `MetaBev Employee Portal <portal@meta-bev.com>` (once domain verified)
 4. Redeploy the site (any deploy works - the function reads env at runtime).
+5. Suppressed recipients: `admin@metabev.com` (the portal administrator's
+   login account, not a real mailbox; override with an `ADMIN_EMAIL` env var)
+   never receives a notice - `expense-notify` drops any mail addressed to it
+   before contacting Resend and reports it in the response as `skipped`.
 
 Without these variables everything still works; email delivery is simply skipped.
 

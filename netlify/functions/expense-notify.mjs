@@ -31,6 +31,14 @@
 //   approved    -> staff ("paid within 30 days") + finance (pay the claim)
 //   rejected    -> staff (resubmit an amended claim)
 //
+// SUPPRESSED RECIPIENTS: the administrator mailbox (admin@metabev.com,
+// override with the ADMIN_EMAIL env var) is a LOGIN account, not a real
+// mailbox - it has no inbox. Claims routed to it (e.g. a manager who has
+// no manager of their own) are approved by the administrator in the in-app
+// Expenses queue, so any email addressed to that address is dropped here
+// instead of being handed to Resend (it would bounce or 403). No other
+// address is affected.
+//
 // `items` is OPTIONAL and carries the lines of a multi-item claim (one
 // "Add More" submission). When present, emails show ONE itemised table
 // with a TOTAL row - i.e. ONE email per claim, never one email per item.
@@ -38,6 +46,14 @@
 
 const PORTAL_URL = 'https://performance-review.netlify.app';
 const DEFAULT_GM_EMAIL = 'sophian@meta-bev.com';
+
+// Login-only mailboxes that must never receive a notice (see header note).
+const SUPPRESSED_RECIPIENTS = new Set(
+  [process.env.ADMIN_EMAIL || 'admin@metabev.com'].map(a => a.toLowerCase().trim())
+);
+
+const isSuppressedRecipient = (addr) =>
+  SUPPRESSED_RECIPIENTS.has(String(addr || '').toLowerCase().trim());
 
 const TYPE_LABELS = {
   ENT: 'Entertainment & Business Meals',
@@ -275,19 +291,32 @@ export default async (req) => {
   const from = process.env.MAIL_FROM || 'MetaBev Employee Portal <onboarding@resend.dev>';
   const financeEmail = process.env.FINANCE_EMAIL || '';
   const results = [];
+  let skippedCount = 0; // notices dropped because they addressed a login-only mailbox
 
   try {
     const email = buildEmail(event, claim, financeEmail, items, total);
-    if (event === 'approved') {
-      results.push(await sendViaResend(apiKey, email.staffMail, from));
-      if (email.financeMail) results.push(await sendViaResend(apiKey, email.financeMail, from));
-    } else {
-      results.push(await sendViaResend(apiKey, email, from));
+    // Every mail this event would send, minus any addressed to a suppressed
+    // (login-only) mailbox. If nothing remains there is simply no notice.
+    const mails = (event === 'approved'
+      ? [email.staffMail, email.financeMail]
+      : [email]
+    ).filter(Boolean);
+    const deliverable = mails.filter(m => !isSuppressedRecipient(m.to && m.to[0]));
+    skippedCount = mails.length - deliverable.length;
+    if (deliverable.length === 0) {
+      return new Response(JSON.stringify({
+        sent: false,
+        skipped: skippedCount,
+        reason: 'all recipients are login-only mailboxes (e.g. the administrator) - notice suppressed'
+      }), { status: 200 });
+    }
+    for (const m of deliverable) {
+      results.push(await sendViaResend(apiKey, m, from));
     }
   } catch (err) {
     return new Response(JSON.stringify({ sent: false, reason: String(err) }), { status: 200 });
   }
 
   const allOk = results.every(r => r.ok);
-  return new Response(JSON.stringify({ sent: allOk, results }), { status: 200 });
+  return new Response(JSON.stringify({ sent: allOk, results, skipped: skippedCount }), { status: 200 });
 };
