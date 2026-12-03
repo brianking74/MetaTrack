@@ -6,10 +6,12 @@
   publish = "dist"
 
 [build.environment]
-  # Node 22 is required: @supabase/supabase-js pulls @supabase/realtime-js,
-  # which throws "native WebSocket not found" on Node < 22 the moment a
-  # Supabase client is constructed (killed create-staff with a 502).
-  NODE_VERSION = "22"
+  # Node 24 (Active LTS, maintained to April 2028): @supabase/supabase-js
+  # pulls @supabase/realtime-js, which needs a native WebSocket - any
+  # Node >= 22 provides one (Node < 22 killed create-staff with a 502).
+  # Node 22 reaches end of life in April 2027; Node 24 has been Netlify's
+  # default runtime for new sites since July 2026. Rotate to Node 26 in 2027.
+  NODE_VERSION = "24"
 
 # Single-page app: always serve index.html for unknown paths
 [[redirects]]
