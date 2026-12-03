@@ -122,6 +122,82 @@ market rates (they carry no company margin), adjust to finance policy if
 needed, press **Save Rates** - e.g. weekly or whenever a big currency move
 makes totals look off.
 
+## Receipts in the client's OneDrive (Microsoft 365 mode)
+
+By default receipts are stored in the private Supabase Storage bucket
+(`expense-receipts`). In **OneDrive mode** receipt files instead go straight into
+the client's own Microsoft 365 tenant - folder **"E-T Expense Database"** on the
+permanent team storage OneDrive - so no receipt image ever sits on an external
+platform the client does not control. Claim DATA (amounts, dates, approvals)
+still lives in Supabase, exactly as before; only the receipt FILES move.
+
+The bridge is two Netlify Functions (added in this patch):
+
+- `onedrive-receipt-upload` - streams the receipt into the granted folder at
+  submission time (unique owner-stamped names, never overwrites, pilot
+  allowlist enforced server-side).
+- `onedrive-receipt-view` - mints a fresh short-lived download URL per view,
+  after re-checking visibility through the same database RLS the portal uses.
+  The temporary URL is never stored; the claim row keeps the stable
+  `receipt_file_id`.
+
+### Switching it on (ORDER MATTERS - database first)
+
+1. Run `supabase/add_receipt_onedrive.sql` in the Supabase SQL editor (adds
+   nullable `receipt_drive_id` / `receipt_file_id`, relaxes `receipt_path`;
+   existing claims are untouched and keep working).
+2. In Netlify -> Site configuration -> Environment variables add (values from
+   the client's OneDrive developer handoff):
+
+   | Variable | Value |
+   | --- | --- |
+   | `MS_TENANT_ID` | Directory (tenant) ID - supplied securely, never in the repo |
+   | `MS_CLIENT_ID` | `e041bb2e-281a-475f-8924-faa23d2eced6` (E_T Expense Onedrive Access) |
+   | `MS_CLIENT_SECRET` | the client secret VALUE (never the Secret ID); test secret expires **28 May 2027** |
+   | `ONEDRIVE_DRIVE_ID` | `b!MlyDuOIzwUaBssk-Xve5PHSASjkBwlhAsKyymjt2A64oxayF8J6UT7V-FQ4egVeC` |
+   | `ONEDRIVE_FOLDER_ID` | folder id: **UAT folder during UAT**, production folder at go-live |
+   | `EXPENSE_PILOT_EMAILS` | optional comma-separated allowlist of who may upload (mirror of `EXPENSES_PILOT_EMAILS` in `constants.ts`) |
+   | `VITE_RECEIPT_STORAGE` | `onedrive` - the build-time switch; leave unset for legacy Supabase behaviour |
+
+   The secret is marked "contains a secret value" / sensitive in Netlify.
+   It lives ONLY in Netlify env vars - never in the repo, chat or screenshots.
+3. Redeploy the site so the build picks up `VITE_RECEIPT_STORAGE`.
+
+### UAT folder and go-live
+
+- During UAT, `ONEDRIVE_FOLDER_ID` points at the sibling folder
+  **"E-T Expense Database - UAT"** (same write grant for the app), keeping test
+  files out of the business folder.
+- At go-live: change `ONEDRIVE_FOLDER_ID` to the production folder id, redeploy,
+  submit one test claim, confirm the file appears in the production folder.
+- Once receipts live in OneDrive, new claims no longer write to the Supabase
+  bucket (its existing files remain viewable - legacy claims keep their
+  signed-URL path).
+
+### Credential rotation runbook (agree dates with the client)
+
+- Test secret expires **28 May 2027**; the production secret is issued at
+  go-live with a ~2-year expiry. Record both expiry dates with calendar
+  reminders on both sides (~30 days before).
+- Rotation: create the new secret in Entra -> paste the new VALUE into
+  Netlify `MS_CLIENT_SECRET` -> redeploy/restart -> submit one test claim ->
+  delete the old secret. Zero downtime; a secret removal never kills
+  already-issued access tokens, so order does not matter.
+
+### Security notes
+
+- The client secret exists only in Netlify env vars, server-side only.
+- The app identity is least-privilege: `Files.SelectedOperations.Selected`
+  (Application) scoped to the one folder - the boundary was proven by the
+  developer proof run (PASS 1-4 + BOUNDARY denial; proof file
+  `developer-proof-213ba305-a1cb-44be-8482-6109def211c8.json`).
+- Uploaded file names are owner-stamped (`<claimId>-<email slug>-<name>`), so
+  orphan cleanup after a failed insert needs no database row, and users can
+  only remove their own files (admin excepted).
+- Receipt images are compressed in the browser before upload (max 2048 px,
+  JPEG q0.85; PDFs pass through) - this is the A1 optimisation and it keeps
+  uploads well inside the ~6 MB Netlify function payload ceiling.
+
 ## Notes
 
 - Receipts: PNG / JPG / WEBP / HEIC / PDF, max 5 MB, stored PRIVATELY; opened via

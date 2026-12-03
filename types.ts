@@ -34,9 +34,11 @@ export interface ExpenseClaim {
   amountHkd?: number;       // HKD reporting value = amount * fxRate
   customerName?: string;    // optional customer/client the expense was for
   budgetCode?: string;      // optional brand budget code, e.g. 'EST008'
-  receiptPath: string;      // storage path: <email>/<claim id>/<file>
+  receiptPath: string;      // Supabase Storage path (<email>/<claim id>/<file>) for legacy claims; '' when the receipt lives in OneDrive
   receiptName: string;
   receiptType: string;      // mime type
+  receiptFileId?: string;   // OneDrive item id when the receipt is stored in the client's own Microsoft 365 tenant
+  receiptDriveId?: string;  // informational OneDrive drive id (the functions always read the live value from env)
   status: ExpenseClaimStatus;
   // Groups the lines of one submission into a single claim: every row
   // submitted in the same "Add More" batch shares one claim_group_id, so

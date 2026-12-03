@@ -2,6 +2,7 @@
 import { supabase } from './supabase.ts';
 import { ExpenseClaim, ExpenseClaimStatus } from '../types.ts';
 import { RECEIPT_ACCEPTED_TYPES, RECEIPT_MAX_MB, EXPENSE_CURRENCY, EXPENSE_GM_EMAIL, claimHkd } from '../constants.ts';
+import { compressReceiptImage } from './receiptImage.ts';
 
 // ============================================================
 // Expense Claims service
@@ -14,6 +15,15 @@ import { RECEIPT_ACCEPTED_TYPES, RECEIPT_MAX_MB, EXPENSE_CURRENCY, EXPENSE_GM_EM
 
 const EXPENSES_TABLE = 'expense_claims';
 const RECEIPT_BUCKET = 'expense-receipts';
+
+// Receipt storage backend (build-time flag, see EXPENSES_RUNBOOK.md ->
+// "Receipts in the client's OneDrive"):
+//   VITE_RECEIPT_STORAGE=onedrive -> receipts upload to the client's own
+//     Microsoft 365 tenant through the onedrive-receipt-* Netlify
+//     functions; the claim row stores receipt_file_id.
+//   anything else (default)      -> Supabase Storage private bucket
+//     (legacy behaviour; existing claims keep working unchanged).
+const ONEDRIVE_RECEIPTS = (import.meta.env.VITE_RECEIPT_STORAGE || '').toLowerCase() === 'onedrive';
 
 const mapClaim = (row: any): ExpenseClaim => ({
   id: row.id,
@@ -30,9 +40,11 @@ const mapClaim = (row: any): ExpenseClaim => ({
   amountHkd: row.amount_hkd != null ? Number(row.amount_hkd) : undefined,
   customerName: row.customer_name || '',
   budgetCode: row.budget_code || '',
-  receiptPath: row.receipt_path,
+  receiptPath: row.receipt_path || '',
   receiptName: row.receipt_name,
   receiptType: row.receipt_type,
+  receiptFileId: row.receipt_file_id || undefined,
+  receiptDriveId: row.receipt_drive_id || undefined,
   status: row.status as ExpenseClaimStatus,
   claimGroupId: row.claim_group_id || null,
   gmEmail: row.gm_email || '',
@@ -61,9 +73,11 @@ const mapClaimToRow = (c: ExpenseClaim) => ({
   amount_hkd: c.amountHkd ?? c.amount,
   customer_name: c.customerName?.trim() || null,
   budget_code: c.budgetCode?.trim() || null,
-  receipt_path: c.receiptPath,
+  receipt_path: c.receiptPath || null,
   receipt_name: c.receiptName,
   receipt_type: c.receiptType,
+  receipt_drive_id: c.receiptDriveId || null,
+  receipt_file_id: c.receiptFileId || null,
   status: c.status,
   claim_group_id: c.claimGroupId || null,
   gm_email: (c.gmEmail || EXPENSE_GM_EMAIL).toLowerCase().trim(),
@@ -223,22 +237,62 @@ export const expensesService = {
     const fileError = validateReceiptFile(file);
     if (fileError) return { success: false, error: fileError };
 
+    // A1 image optimisation: downscale/re-encode photos before upload
+    // (PDFs, HEIC and already-small files pass through unchanged - see
+    // services/receiptImage.ts). Strictly best-effort: never blocks a claim.
+    const uploadFile = await compressReceiptImage(file);
+
     const uuid = typeof crypto !== 'undefined' && crypto.randomUUID
       ? crypto.randomUUID()
       : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const claimId = uuid;
-    const safeName = file.name.replace(/[^\w.\- ]+/g, '_').slice(-80) || 'receipt';
-    const receiptPath = `${email}/${claimId}/${safeName}`;
+    const safeName = uploadFile.name.replace(/[^\w.\- ]+/g, '_').slice(-80) || 'receipt';
 
-    // 1) Upload receipt into the claimant's own folder
-    const { error: uploadError } = await supabase.storage
-      .from(RECEIPT_BUCKET)
-      .upload(receiptPath, file, { contentType: file.type || 'application/octet-stream', upsert: false });
-    if (uploadError) {
-      const msg = uploadError.message?.includes('size')
-        ? `Receipt upload failed: file exceeds the ${RECEIPT_MAX_MB} MB limit.`
-        : `Receipt upload failed: ${uploadError.message}`;
-      return { success: false, error: msg };
+    // 1) Upload the receipt. Two backends:
+    //    - OneDrive (VITE_RECEIPT_STORAGE=onedrive): the file goes to the
+    //      client's own Microsoft 365 tenant via the server-side bridge
+    //      function; the browser only ever holds its own Supabase session
+    //      token, never the Microsoft secret. The claim row then carries
+    //      receipt_file_id and every view mints a fresh temporary URL.
+    //    - Supabase Storage (default): the private bucket, signed URLs.
+    let receiptFileId: string | undefined;
+    let receiptPath = '';
+    if (ONEDRIVE_RECEIPTS) {
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const sessionToken = sessionData?.session?.access_token || '';
+        if (!sessionToken) {
+          return { success: false, error: 'Your session has expired - please log in again.' };
+        }
+        const res = await fetch('/.netlify/functions/onedrive-receipt-upload', {
+          method: 'POST',
+          headers: {
+            'Content-Type': uploadFile.type || 'application/octet-stream',
+            'x-claim-id': claimId,
+            'x-file-name': encodeURIComponent(file.name),
+            Authorization: `Bearer ${sessionToken}`
+          },
+          body: uploadFile
+        });
+        const body = await res.json().catch(() => null);
+        if (!res.ok || !body?.ok) {
+          return { success: false, error: body?.error || `Receipt upload failed (HTTP ${res.status}).` };
+        }
+        receiptFileId = body.fileId;
+      } catch (err: any) {
+        return { success: false, error: 'Receipt upload failed: ' + (err?.message || 'network error') };
+      }
+    } else {
+      receiptPath = `${email}/${claimId}/${safeName}`;
+      const { error: uploadError } = await supabase.storage
+        .from(RECEIPT_BUCKET)
+        .upload(receiptPath, uploadFile, { contentType: uploadFile.type || 'application/octet-stream', upsert: false });
+      if (uploadError) {
+        const msg = uploadError.message?.includes('size')
+          ? `Receipt upload failed: file exceeds the ${RECEIPT_MAX_MB} MB limit.`
+          : `Receipt upload failed: ${uploadError.message}`;
+        return { success: false, error: msg };
+      }
     }
 
     // 2) Insert the claim row (RLS requires email = own, status = 'submitted')
@@ -269,7 +323,8 @@ export const expensesService = {
       budgetCode: input.budgetCode?.trim() || '',
       receiptPath,
       receiptName: file.name,
-      receiptType: file.type || 'application/octet-stream',
+      receiptType: uploadFile.type || file.type || 'application/octet-stream',
+      receiptFileId,
       status: 'submitted',
       claimGroupId: opts?.claimGroupId || null,
       gmEmail: EXPENSE_GM_EMAIL,
@@ -280,8 +335,23 @@ export const expensesService = {
       .from(EXPENSES_TABLE)
       .insert(mapClaimToRow(claim));
     if (insertError) {
-      // Clean up the orphan receipt so storage doesn't accumulate junk
-      supabase.storage.from(RECEIPT_BUCKET).remove([receiptPath]).catch?.(() => {});
+      // Clean up the orphan receipt so neither store accumulates junk
+      if (receiptFileId) {
+        // OneDrive cleanup relies on the owner-stamped file name, so it works
+        // even though no claim row exists yet. Best-effort, like the emails.
+        try {
+          const { data: sessionData } = await supabase.auth.getSession();
+          const sessionToken = sessionData?.session?.access_token || '';
+          if (sessionToken) {
+            fetch(`/.netlify/functions/onedrive-receipt-upload?claimId=${claimId}&fileId=${encodeURIComponent(receiptFileId)}`, {
+              method: 'DELETE',
+              headers: { Authorization: `Bearer ${sessionToken}` }
+            }).catch(() => { /* best-effort */ });
+          }
+        } catch { /* ignore */ }
+      } else if (receiptPath) {
+        supabase.storage.from(RECEIPT_BUCKET).remove([receiptPath]).catch?.(() => {});
+      }
       return { success: false, error: insertError.message };
     }
 
@@ -398,9 +468,31 @@ export const expensesService = {
     }
   },
 
-  /** Short-lived signed URL so manager/admin/staff can open the receipt. */
+  /**
+   * Short-lived receipt URL for manager/admin/staff. Two backends:
+   * OneDrive claims (receiptFileId) get a fresh temporary download URL
+   * minted by onedrive-receipt-view, which re-checks visibility through
+   * RLS with the caller's own token; legacy claims keep the original
+   * Supabase Storage signed URL.
+   */
   async getReceiptUrl(claim: ExpenseClaim): Promise<{ url?: string; error?: string }> {
     if (!supabase) return { error: 'Supabase is not configured.' };
+    if (claim.receiptFileId) {
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const sessionToken = sessionData?.session?.access_token || '';
+        if (!sessionToken) return { error: 'Your session has expired - please log in again.' };
+        const res = await fetch(
+          `/.netlify/functions/onedrive-receipt-view?claimId=${encodeURIComponent(claim.id)}`,
+          { headers: { Authorization: `Bearer ${sessionToken}` } }
+        );
+        const body = await res.json().catch(() => null);
+        if (!res.ok || !body?.url) return { error: body?.error || 'Could not open the receipt.' };
+        return { url: body.url };
+      } catch (err: any) {
+        return { error: 'Could not open the receipt: ' + (err?.message || 'network error') };
+      }
+    }
     const { data, error } = await supabase.storage
       .from(RECEIPT_BUCKET)
       .createSignedUrl(claim.receiptPath, 600); // valid 10 minutes
@@ -408,12 +500,27 @@ export const expensesService = {
     return { url: data.signedUrl };
   },
 
-  /** Admin-only: delete a claim row and its receipt. */
+  /** Admin-only: delete a claim row and its receipt (either backend). */
   async deleteClaim(claim: ExpenseClaim): Promise<{ success: boolean; error?: string }> {
     if (!supabase) return { success: false, error: 'Supabase is not configured.' };
     const { error } = await supabase.from(EXPENSES_TABLE).delete().eq('id', claim.id);
     if (error) return { success: false, error: error.message };
-    supabase.storage.from(RECEIPT_BUCKET).remove([claim.receiptPath]).catch?.(() => {});
+    if (claim.receiptFileId) {
+      // OneDrive receipt: the upload function lets the administrator remove
+      // any receipt (same ADMIN_EMAIL rule as create-staff). Best-effort.
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const sessionToken = sessionData?.session?.access_token || '';
+        if (sessionToken) {
+          fetch(`/.netlify/functions/onedrive-receipt-upload?claimId=${encodeURIComponent(claim.id)}&fileId=${encodeURIComponent(claim.receiptFileId)}`, {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${sessionToken}` }
+          }).catch(() => { /* best-effort */ });
+        }
+      } catch { /* ignore */ }
+    } else if (claim.receiptPath) {
+      supabase.storage.from(RECEIPT_BUCKET).remove([claim.receiptPath]).catch?.(() => {});
+    }
     return { success: true };
   },
 
