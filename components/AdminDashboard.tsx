@@ -101,6 +101,26 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [addBusy, setAddBusy] = useState(false);
   const [addMsg, setAddMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
+  // --- Edit a person's registry entry (fix names, admin only) ---
+  // Registry rows were bulk-imported from a CSV, so name inconsistencies
+  // ("chan tai man" vs "CHAN TAI MAN", typos, the same manager spelled
+  // three different ways) are baked into the records - and the Add Staff
+  // flow plus manager grouping MATCH BY NAME, so consistency matters.
+  // This lets the administrator correct Full Name / Manager Name /
+  // Manager Email for ONE person across ALL their registry rows
+  // (mid-year + final, drafts included) in a single save, riding the same
+  // per-row cloud-sync path the review flow uses. The email itself is the
+  // login identity (Supabase Auth + expense routing key), so it is
+  // deliberately NOT editable here - a wrong email needs delete + re-add
+  // via Add Staff.
+  const [editing, setEditing] = useState<{ email: string; originalManagerEmail: string } | null>(null);
+  const [editingDisplayName, setEditingDisplayName] = useState('');
+  const [editName, setEditName] = useState('');
+  const [editManagerName, setEditManagerName] = useState('');
+  const [editManagerEmail, setEditManagerEmail] = useState('');
+  const [editBusy, setEditBusy] = useState(false);
+  const [editMsg, setEditMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
   // Everyone the admin could name as a line manager: every full name and
   // every manager name already present in the registry.
   const managerNameOptions = React.useMemo(() => {
@@ -167,6 +187,56 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setNewEmail('');
     setNewPassword('');
     setNewManager('');
+  };
+
+  const startEdit = (a: Assessment) => {
+    const email = (a.employeeDetails.email || '').toLowerCase().trim();
+    setEditing({ email, originalManagerEmail: (a.managerEmail || '').toLowerCase().trim() });
+    setEditingDisplayName(a.employeeDetails.fullName || email);
+    setEditName(a.employeeDetails.fullName || '');
+    setEditManagerName(a.managerName || '');
+    setEditManagerEmail(a.managerEmail || '');
+    setEditMsg(null);
+  };
+
+  const handleEditSave = () => {
+    if (!editing) return;
+    setEditMsg(null);
+    const name = editName.trim();
+    const managerName = editManagerName.trim();
+    const managerEmail = editManagerEmail.toLowerCase().trim();
+    if (!name) { setEditMsg({ ok: false, text: 'Full Name cannot be empty.' }); return; }
+    if (!managerName) { setEditMsg({ ok: false, text: 'Line Manager Name cannot be empty.' }); return; }
+    if (!managerEmail.includes('@') || managerEmail.includes(' ')) {
+      setEditMsg({ ok: false, text: 'Line Manager Email must be a valid email address - expense claims route to it.' });
+      return;
+    }
+    if (managerEmail === editing.email && editing.originalManagerEmail !== editing.email) {
+      setEditMsg({ ok: false, text: "A person cannot be their own line manager - enter the manager's own email address." });
+      return;
+    }
+    // EVERY registry row of this person (mid-year + final, drafts included)
+    // is corrected in one save so the pair can never disagree again. Each
+    // row goes through the proven onUpdate path: state + cloud sync.
+    const rows = assessments.filter(a => (a.employeeDetails.email || '').toLowerCase().trim() === editing.email);
+    if (rows.length === 0) { setEditing(null); return; }
+    setEditBusy(true);
+    rows.forEach(row => {
+      onUpdate({
+        ...row,
+        employeeDetails: { ...row.employeeDetails, fullName: name },
+        managerName,
+        managerEmail
+      }, true);
+    });
+    setEditBusy(false);
+    setEditing(null);
+    alert(
+      `Registry updated for ${name} (${rows.length} record${rows.length === 1 ? '' : 's'} saved).\n\n` +
+      `- Future expense claims will show the corrected name and route to ${managerEmail}.\n` +
+      `- Claims ALREADY submitted keep the name and manager they were submitted with - they are audit records.\n` +
+      `- Tip: if you corrected a manager's name here, open the manager's own registry entry and fix it too, so the whole registry reads consistently.`
+    );
   };
 
   const filteredAssessments = role === 'admin' 
@@ -600,6 +670,47 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         </div>
       )}
+      {role === 'admin' && editing && (
+        <div className="bg-white rounded-3xl shadow-xl border p-8 mb-6 no-print">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h3 className="text-base font-black text-slate-800">Edit registry entry{editingDisplayName ? ` - ${editingDisplayName}` : ''}</h3>
+              <p className="text-xs text-slate-400 mt-1">
+                Signed in as <span className="font-bold text-slate-500">{editing.email}</span>. Your corrections are saved to ALL of this person's registry records (mid-year + final) in one go, so the pair can never disagree again. The email address is the login identity and cannot be changed here - if the email itself is wrong, delete this entry and re-add the person via Add Staff.
+              </p>
+            </div>
+            <button onClick={() => { setEditing(null); setEditMsg(null); }} className="text-slate-300 hover:text-slate-500 text-2xl leading-none" title="Close">&times;</button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+            <div>
+              <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Full Name</label>
+              <input value={editName} onChange={e => setEditName(e.target.value)} placeholder="e.g. Jenny Wong" className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Line Manager Name</label>
+              <input list="edit-staff-manager-names" value={editManagerName} onChange={e => setEditManagerName(e.target.value)} placeholder="Start typing to pick from the registry" className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
+              <datalist id="edit-staff-manager-names">
+                {managerNameOptions.map(n => <option key={n} value={n} />)}
+              </datalist>
+            </div>
+            <div>
+              <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Line Manager Email</label>
+              <input type="email" value={editManagerEmail} onChange={e => setEditManagerEmail(e.target.value)} placeholder="manager@meta-bev.com" className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
+            </div>
+          </div>
+          {editMsg && (
+            <div className={`mt-4 rounded-xl px-4 py-3 text-xs font-bold leading-relaxed ${editMsg.ok ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-red-50 text-red-600 border border-red-200'}`}>
+              {editMsg.text}
+            </div>
+          )}
+          <div className="flex items-center gap-3 mt-5">
+            <button onClick={handleEditSave} disabled={editBusy} className={`px-5 py-2.5 rounded-lg text-xs font-bold text-white transition-colors ${editBusy ? 'bg-slate-300 cursor-not-allowed' : 'bg-brand-600 hover:bg-brand-700'}`}>
+              {editBusy ? 'Saving...' : 'Save Changes'}
+            </button>
+            <span className="text-[11px] text-slate-400">Future expense claims use the corrected name and route to the manager email above; claims already submitted keep what they were submitted with.</span>
+          </div>
+        </div>
+      )}
       <div className="bg-white rounded-3xl shadow-xl border overflow-hidden no-print">
         <table className="w-full text-left">
           <thead className="bg-slate-50 border-b">
@@ -663,6 +774,11 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <button onClick={() => setSelectedAssessment(a)} className="text-xs font-black text-brand-600 uppercase tracking-widest hover:underline">
                         {a.status === 'submitted' ? 'Review & Rate' : a.status === 'reviewed' ? 'View Report' : 'View Details'}
                       </button>
+                      {role === 'admin' && (
+                        <button onClick={() => startEdit(a)} className="text-xs font-black text-slate-400 uppercase tracking-widest hover:text-slate-600">
+                          Edit
+                        </button>
+                      )}
                       {role === 'admin' && (
                         <button onClick={() => onDeleteAssessment(a.id)} className="text-xs font-black text-red-400 uppercase tracking-widest hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity">
                           Delete
