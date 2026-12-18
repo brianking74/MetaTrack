@@ -135,7 +135,7 @@ const AdminFxRates: React.FC<AdminFxRatesProps> = ({ currentUserEmail }) => {
     return (
       <div className="bg-white rounded-3xl border p-12 text-center">
         <p className="text-sm font-bold text-slate-600 mb-4">Company exchange rates could not be loaded.</p>
-        <button onClick={load} className="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-black uppercase tracking-widest hover:bg-black">Retry</button>
+        <button onClick={load} className="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-black">Retry</button>
       </div>
     );
   }
@@ -147,7 +147,7 @@ const AdminFxRates: React.FC<AdminFxRatesProps> = ({ currentUserEmail }) => {
       <div className="bg-white rounded-3xl shadow-xl border p-8">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div>
-            <h3 className="text-base font-black text-slate-800">Company Exchange Rates</h3>
+            <h3 className="text-base font-bold text-slate-800">Company Exchange Rates</h3>
             <p className="text-xs text-slate-400 mt-1 leading-relaxed">
               The ONLY rates staff can claim at. 1 unit of the currency = this many HKD.
               Rates are frozen into each claim at submission, so changing a rate never rewrites history.
@@ -157,14 +157,14 @@ const AdminFxRates: React.FC<AdminFxRatesProps> = ({ currentUserEmail }) => {
             <button
               onClick={handleFetchLatest}
               disabled={isFetching}
-              className={`px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest border transition-colors ${isFetching ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed' : 'bg-white border-slate-300 text-slate-700 hover:border-slate-900 hover:text-slate-900'}`}
+              className={`px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest border transition-colors ${isFetching ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed' : 'bg-white border-slate-300 text-slate-700 hover:border-slate-900 hover:text-slate-900'}`}
             >
               {isFetching ? 'Fetching...' : 'Fetch Latest Rates'}
             </button>
             <button
               onClick={handleSave}
               disabled={isSaving}
-              className={`px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest text-white transition-colors ${isSaving ? 'bg-slate-300 cursor-not-allowed' : 'bg-brand-600 hover:bg-brand-700'}`}
+              className={`px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest text-white transition-colors ${isSaving ? 'bg-slate-300 cursor-not-allowed' : 'bg-brand-600 hover:bg-brand-700'}`}
             >
               {isSaving ? 'Saving...' : 'Save Rates'}
             </button>
@@ -173,7 +173,7 @@ const AdminFxRates: React.FC<AdminFxRatesProps> = ({ currentUserEmail }) => {
 
         {seededCount > 0 && (
           <div className="mt-4 rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3">
-            <p className="text-xs font-black text-amber-700 leading-relaxed">
+            <p className="text-xs font-bold text-amber-700 leading-relaxed">
               {seededCount} of {foreignCodes.length} rates are still the setup-script defaults (marked "company default" below).
               Press <span className="underline">Fetch Latest Rates</span> to prefill today's reference figures, adjust if your finance policy differs, then Save Rates.
             </p>
@@ -190,9 +190,9 @@ const AdminFxRates: React.FC<AdminFxRatesProps> = ({ currentUserEmail }) => {
           <table className="w-full text-left min-w-[640px]">
             <thead className="bg-slate-50 border-b">
               <tr>
-                <th className="px-4 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Currency</th>
-                <th className="px-4 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Rate (HKD per 1 unit)</th>
-                <th className="px-4 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Last Updated</th>
+                <th className="px-4 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Currency</th>
+                <th className="px-4 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Rate (HKD per 1 unit)</th>
+                <th className="px-4 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Last Updated</th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -202,7 +202,7 @@ const AdminFxRates: React.FC<AdminFxRatesProps> = ({ currentUserEmail }) => {
                 return (
                   <tr key={code} className="hover:bg-slate-50">
                     <td className="px-4 py-4">
-                      <p className="text-sm font-black text-slate-800">{code}</p>
+                      <p className="text-sm font-bold text-slate-800">{code}</p>
                       <p className="text-[11px] text-slate-400">{label.split(' - ')[1] || label}</p>
                     </td>
                     <td className="px-4 py-4">
@@ -222,9 +222,9 @@ const AdminFxRates: React.FC<AdminFxRatesProps> = ({ currentUserEmail }) => {
                     </td>
                     <td className="px-4 py-4">
                       {!info ? (
-                        <span className="text-[10px] font-black uppercase tracking-widest text-red-400">Not set</span>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-red-400">Not set</span>
                       ) : info.seeded ? (
-                        <span className="text-[10px] font-black uppercase tracking-widest text-amber-500">Company default - review please</span>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-amber-500">Company default - review please</span>
                       ) : (
                         <div className="text-xs font-bold text-slate-500 leading-relaxed">
                           {info.updatedAt && (
@@ -244,7 +244,7 @@ const AdminFxRates: React.FC<AdminFxRatesProps> = ({ currentUserEmail }) => {
 
       <div className="bg-white rounded-3xl border p-6">
         <p className="text-xs font-bold text-slate-500 leading-relaxed">
-          <span className="font-black text-slate-700 uppercase tracking-widest">How rates reach a claim:</span>{' '}
+          <span className="font-bold text-slate-700 uppercase tracking-widest">How rates reach a claim:</span>{' '}
           staff pick a currency and the form shows the company rate read-only; the HKD value (amount × rate) is frozen into the claim when they submit.
           Managers, the GM, finance emails and the dashboard all total that frozen figure, so a later rate change affects new claims only.
           "Fetch Latest Rates" uses open.er-api.com (free daily reference rates - XE.com's API is a paid product); you can always type figures manually instead.

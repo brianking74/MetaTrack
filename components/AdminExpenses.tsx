@@ -51,7 +51,7 @@ interface AdminExpensesProps {
 
 const KpiCard: React.FC<{ label: string; value: string; sub?: string; accent?: string }> = ({ label, value, sub, accent = 'text-slate-900' }) => (
   <div className="bg-white rounded-3xl border p-6 shadow-sm">
-    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{label}</p>
+    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{label}</p>
     <p className={`text-2xl font-bold mt-2 ${accent}`}>{value}</p>
     {sub && <p className="text-[11px] font-bold text-slate-400 mt-1">{sub}</p>}
   </div>
@@ -152,7 +152,7 @@ const AdminExpenses: React.FC<AdminExpensesProps> = ({ claims, isLoading, error,
   };
 
   if (isLoading) {
-    return <div className="bg-white rounded-3xl border p-12 text-center text-xs font-black uppercase tracking-widest text-slate-300">Loading expense analytics...</div>;
+    return <div className="bg-white rounded-3xl border p-12 text-center text-xs font-bold uppercase tracking-widest text-slate-300">Loading expense analytics...</div>;
   }
   if (error) {
     return <div className="bg-white rounded-3xl border p-8 text-center text-xs font-bold text-red-500">{error}</div>;
@@ -172,7 +172,7 @@ const AdminExpenses: React.FC<AdminExpensesProps> = ({ claims, isLoading, error,
           {/* Period filter - scopes the analytics cards below. Defaults to
               the current calendar year, like the staff dashboard. */}
           <div className="flex items-center justify-end gap-3">
-            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Period</label>
+            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Period</label>
             <select
               value={period}
               onChange={e => setPeriod(e.target.value as PeriodFilter)}
@@ -194,13 +194,13 @@ const AdminExpenses: React.FC<AdminExpensesProps> = ({ claims, isLoading, error,
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
             {/* By type */}
             <div className="bg-white rounded-3xl shadow-xl border p-8">
-              <h3 className="text-sm font-black text-slate-700 uppercase tracking-widest mb-6">Claims by Type</h3>
+              <h3 className="text-sm font-bold text-slate-700 uppercase tracking-widest mb-6">Claims by Type</h3>
               <div className="space-y-5">
                 {byType.map(t => (
                   <div key={t.code}>
                     <div className="flex justify-between items-baseline mb-2">
                       <p className="text-sm font-bold text-slate-700">{t.label}</p>
-                      <p className="text-xs font-black text-slate-500">{formatMoney(t.total)} · {t.count} claim{t.count === 1 ? '' : 's'}</p>
+                      <p className="text-xs font-bold text-slate-500">{formatMoney(t.total)} · {t.count} claim{t.count === 1 ? '' : 's'}</p>
                     </div>
                     <Bar pct={(t.total / maxTypeTotal) * 100} color="bg-brand-500" />
                   </div>
@@ -210,13 +210,13 @@ const AdminExpenses: React.FC<AdminExpensesProps> = ({ claims, isLoading, error,
 
             {/* By staff */}
             <div className="bg-white rounded-3xl shadow-xl border p-8">
-              <h3 className="text-sm font-black text-slate-700 uppercase tracking-widest mb-6">Claims by Staff Member</h3>
+              <h3 className="text-sm font-bold text-slate-700 uppercase tracking-widest mb-6">Claims by Staff Member</h3>
               <div className="space-y-5 max-h-[280px] overflow-y-auto pr-2">
                 {byStaff.map(s => (
                   <div key={s.email}>
                     <div className="flex justify-between items-baseline mb-2">
                       <p className="text-sm font-bold text-slate-700 truncate" title={s.email}>{s.name}</p>
-                      <p className="text-xs font-black text-slate-500 whitespace-nowrap ml-3">{formatMoney(s.total)} · {s.count} claim{s.count === 1 ? '' : 's'}</p>
+                      <p className="text-xs font-bold text-slate-500 whitespace-nowrap ml-3">{formatMoney(s.total)} · {s.count} claim{s.count === 1 ? '' : 's'}</p>
                     </div>
                     <Bar pct={(s.total / maxStaffTotal) * 100} color="bg-blue-500" />
                   </div>
@@ -227,15 +227,15 @@ const AdminExpenses: React.FC<AdminExpensesProps> = ({ claims, isLoading, error,
 
           {/* Monthly trend */}
           <div className="bg-white rounded-3xl shadow-xl border p-8">
-            <h3 className="text-sm font-black text-slate-700 uppercase tracking-widest mb-6">Claimed per Month ({PERIODS.find(p => p[0] === period)?.[1] ?? 'Selected period'})</h3>
+            <h3 className="text-sm font-bold text-slate-700 uppercase tracking-widest mb-6">Claimed per Month ({PERIODS.find(p => p[0] === period)?.[1] ?? 'Selected period'})</h3>
             <div className="flex items-end gap-2 md:gap-3 h-40">
               {months.map(m => (
                 <div key={m.key} className="flex-1 flex flex-col items-center gap-2 min-w-0" title={`${m.key}: ${m.count} claims, ${formatMoney(m.total)}`}>
-                  <span className="text-[9px] font-black text-slate-400 whitespace-nowrap">{m.total > 0 ? formatMoney(m.total) : ''}</span>
+                  <span className="text-[9px] font-bold text-slate-400 whitespace-nowrap">{m.total > 0 ? formatMoney(m.total) : ''}</span>
                   <div className="w-full bg-slate-100 rounded-t-lg relative flex-1 flex items-end">
                     <div className="w-full bg-brand-500 rounded-t-lg transition-all" style={{ height: `${(m.total / maxMonthTotal) * 100}%`, minHeight: m.total > 0 ? '6px' : '0' }} />
                   </div>
-                  <span className="text-[9px] font-black text-slate-400 uppercase">{m.label}</span>
+                  <span className="text-[9px] font-bold text-slate-400 uppercase">{m.label}</span>
                 </div>
               ))}
             </div>
@@ -246,9 +246,9 @@ const AdminExpenses: React.FC<AdminExpensesProps> = ({ claims, isLoading, error,
       {/* All claims */}
       <div className="bg-white rounded-3xl shadow-xl border overflow-hidden">
         <div className="px-5 py-5 border-b bg-slate-50 flex items-center justify-between">
-          <h3 className="text-sm font-black text-slate-700 uppercase tracking-widest">All Claims ({claims.length})</h3>
+          <h3 className="text-sm font-bold text-slate-700 uppercase tracking-widest">All Claims ({claims.length})</h3>
           {pendingAllCount > 0 && (
-            <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border bg-blue-50 text-blue-700 border-blue-200">
+            <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border bg-blue-50 text-blue-700 border-blue-200">
               {pendingAllCount} pending
             </span>
           )}
@@ -258,13 +258,13 @@ const AdminExpenses: React.FC<AdminExpensesProps> = ({ claims, isLoading, error,
             <table className="w-full text-left">
               <thead className="bg-slate-50 border-b">
                 <tr>
-                  <th className="px-5 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Staff</th>
-                  <th className="px-5 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Manager</th>
-                  <th className="px-5 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Type / Date</th>
-                  <th className="px-5 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Description</th>
-                  <th className="px-5 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Amount</th>
-                  <th className="px-5 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Status</th>
-                  <th className="px-5 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Actions</th>
+                  <th className="px-5 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Staff</th>
+                  <th className="px-5 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Manager</th>
+                  <th className="px-5 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Type / Date</th>
+                  <th className="px-5 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Description</th>
+                  <th className="px-5 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Amount</th>
+                  <th className="px-5 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Status</th>
+                  <th className="px-5 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -277,7 +277,7 @@ const AdminExpenses: React.FC<AdminExpensesProps> = ({ claims, isLoading, error,
                       <p className="text-sm font-bold text-slate-800 whitespace-nowrap">
                         {c.staffName}
                         {isPending && groupSize > 1 && (
-                          <span className="ml-2 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest bg-blue-50 text-blue-700 border border-blue-200 align-middle">{groupSize} items</span>
+                          <span className="ml-2 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-widest bg-blue-50 text-blue-700 border border-blue-200 align-middle">{groupSize} items</span>
                         )}
                       </p>
                       <p className="text-[11px] text-slate-400">{c.email}</p>
@@ -300,7 +300,7 @@ const AdminExpenses: React.FC<AdminExpensesProps> = ({ claims, isLoading, error,
                     </td>
                     <td className="px-5 py-5 text-right whitespace-nowrap"><ClaimAmount claim={c} /></td>
                     <td className="px-5 py-5">
-                      <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border whitespace-nowrap ${
+                      <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border whitespace-nowrap ${
                         c.status === 'approved' ? 'bg-green-50 text-green-700 border-green-200' :
                         c.status === 'rejected' ? 'bg-red-50 text-red-700 border-red-200' :
                         c.status === 'pending_gm' ? 'bg-amber-50 text-amber-700 border-amber-200' :
@@ -311,11 +311,11 @@ const AdminExpenses: React.FC<AdminExpensesProps> = ({ claims, isLoading, error,
                     </td>
                     <td className="px-5 py-5 text-right">
                       <div className="flex justify-end gap-3 items-center whitespace-nowrap">
-                        <button onClick={() => openReceipt(c)} className="text-xs font-black text-brand-600 uppercase tracking-widest hover:underline">Receipt</button>
+                        <button onClick={() => openReceipt(c)} className="text-xs font-bold text-brand-600 uppercase tracking-widest hover:underline">Receipt</button>
                         {isPending ? (
                           <>
-                            <button onClick={() => review(c, 'approved')} disabled={busyId === claimGroupKey(c)} className="text-xs font-black text-green-600 uppercase tracking-widest hover:underline disabled:opacity-50">Approve</button>
-                            <button onClick={() => review(c, 'rejected')} disabled={busyId === claimGroupKey(c)} className="text-xs font-black text-red-400 uppercase tracking-widest hover:text-red-600 disabled:opacity-50">Reject</button>
+                            <button onClick={() => review(c, 'approved')} disabled={busyId === claimGroupKey(c)} className="text-xs font-bold text-green-600 uppercase tracking-widest hover:underline disabled:opacity-50">Approve</button>
+                            <button onClick={() => review(c, 'rejected')} disabled={busyId === claimGroupKey(c)} className="text-xs font-bold text-red-400 uppercase tracking-widest hover:text-red-600 disabled:opacity-50">Reject</button>
                           </>
                         ) : c.status === 'pending_gm' ? (
                           <span className="text-[10px] font-bold text-amber-500 italic">Awaiting GM</span>

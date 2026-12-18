@@ -202,7 +202,7 @@ const AssessmentForm: React.FC<AssessmentFormProps> = ({ initialData, onSave, on
   );
 
   const SectionBadge = ({ text, type = 'self' }: { text: string, type?: 'self' | 'manager' }) => (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider mb-2 ${
+    <span className={`inline-flex items-center px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider mb-2 ${
       type === 'self' ? 'bg-brand-100 text-brand-700' : 'bg-slate-900 text-white'
     }`}>
       {text}
@@ -217,14 +217,14 @@ const AssessmentForm: React.FC<AssessmentFormProps> = ({ initialData, onSave, on
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
           </svg>
         </div>
-        <h2 className="text-4xl font-black text-slate-900 tracking-tight">Thank you for completing the assessment</h2>
+        <h2 className="text-4xl font-bold text-slate-900 tracking-tight">Thank you for completing the assessment</h2>
         <p className="text-slate-500 max-w-md mx-auto leading-relaxed">
           Your submission has been successfully recorded and synced to the cloud. Your manager will be notified of your progress.
         </p>
         <div className="pt-8">
           <button 
             onClick={() => window.location.reload()} 
-            className="px-12 py-4 bg-slate-900 text-white rounded-2xl font-black text-xs uppercase tracking-[0.2em] shadow-xl hover:bg-black transition-all transform active:scale-95"
+            className="px-12 py-4 bg-slate-900 text-white rounded-2xl font-bold text-xs uppercase tracking-[0.2em] shadow-xl hover:bg-black transition-all transform active:scale-95"
           >
             Return to Login
           </button>
@@ -276,12 +276,12 @@ const AssessmentForm: React.FC<AssessmentFormProps> = ({ initialData, onSave, on
             {formData.kpis.map((kpi, idx) => (
               <div key={kpi.id} className="p-10 bg-slate-50 rounded-[2.5rem] border border-slate-100">
                 <div className="flex justify-between items-start mb-6">
-                   <h4 className="text-2xl font-black text-slate-900 tracking-tight">{kpi.title}</h4>
-                   <span className="text-[10px] font-black text-brand-600 uppercase tracking-[0.3em] bg-brand-50 px-3 py-1 rounded-full border border-brand-100">Core Goal</span>
+                   <h4 className="text-2xl font-bold text-slate-900 tracking-tight">{kpi.title}</h4>
+                   <span className="text-[10px] font-bold text-brand-600 uppercase tracking-[0.3em] bg-brand-50 px-3 py-1 rounded-full border border-brand-100">Core Goal</span>
                 </div>
                 
                 <div className="mb-10">
-                  <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-2 opacity-60">KPI Description</span>
+                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest block mb-2 opacity-60">KPI Description</span>
                   <div className="bg-white p-5 rounded-2xl border border-slate-200 text-sm text-slate-700 leading-relaxed italic shadow-inner">
                     {kpi.description}
                   </div>
@@ -302,7 +302,7 @@ const AssessmentForm: React.FC<AssessmentFormProps> = ({ initialData, onSave, on
                   </div>
                 ) : (
                   <div className="space-y-10">
-                    <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] mb-4 border-b pb-2">Final Review</h4>
+                    <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.3em] mb-4 border-b pb-2">Final Review</h4>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                       <div className="space-y-4">
                         <SectionBadge text="Self Rating" />
@@ -331,7 +331,7 @@ const AssessmentForm: React.FC<AssessmentFormProps> = ({ initialData, onSave, on
             <h3 className="text-xl font-bold text-slate-800 border-b pb-2">Individual Development</h3>
             
             <div className="p-8 bg-brand-50/50 rounded-3xl border border-brand-100 shadow-sm">
-              <span className="text-[10px] font-black text-brand-600 uppercase tracking-widest block mb-2">Individual Development Goal</span>
+              <span className="text-[10px] font-bold text-brand-600 uppercase tracking-widest block mb-2">Individual Development Goal</span>
               <div className="bg-white p-6 rounded-2xl border border-brand-200 text-sm text-slate-700 leading-relaxed italic">
                 {formData.developmentPlan.developmentGoal}
               </div>
@@ -369,7 +369,7 @@ const AssessmentForm: React.FC<AssessmentFormProps> = ({ initialData, onSave, on
           <div className="space-y-8">
             {formData.coreCompetencies.map((comp, idx) => (
               <div key={comp.id} className="p-8 bg-white rounded-[2rem] border border-slate-200 shadow-sm">
-                <h4 className="text-xl font-black text-slate-800 mb-2">{idx + 1}. {comp.name}</h4>
+                <h4 className="text-xl font-bold text-slate-800 mb-2">{idx + 1}. {comp.name}</h4>
                 <p className="text-sm text-slate-500 mb-6 leading-relaxed">{comp.description}</p>
                 <div className={`max-w-md ${isReadOnly ? 'opacity-50 grayscale' : ''}`}>
                   <SectionBadge text="Self-Rating" />
@@ -476,12 +476,12 @@ const AssessmentForm: React.FC<AssessmentFormProps> = ({ initialData, onSave, on
                     });
                     setIsSubmitted(true);
                   }}
-                  className="px-12 py-3 bg-brand-600 text-white hover:bg-brand-700 rounded-xl font-black text-xs uppercase tracking-[0.2em] shadow-lg transition-all transform active:scale-95"
+                  className="px-12 py-3 bg-brand-600 text-white hover:bg-brand-700 rounded-xl font-bold text-xs uppercase tracking-[0.2em] shadow-lg transition-all transform active:scale-95"
                 >
                   Submit Final Review
                 </button>
               ) : isReadOnly ? (
-                <div className="px-8 py-3 bg-slate-100 text-slate-400 rounded-xl font-black text-xs uppercase tracking-[0.2em] border flex items-center gap-2">
+                <div className="px-8 py-3 bg-slate-100 text-slate-400 rounded-xl font-bold text-xs uppercase tracking-[0.2em] border flex items-center gap-2">
                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
                    Submitted
                 </div>

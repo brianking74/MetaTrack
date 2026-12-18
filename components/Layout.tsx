@@ -43,7 +43,7 @@ const Layout: React.FC<LayoutProps> = ({ children, title, role, onRoleSwitch, is
             {isSyncing && (
               <div className="flex items-center gap-2 px-3 py-1 bg-brand-50 text-brand-600 rounded-full border border-brand-100 animate-pulse">
                 <div className="w-1.5 h-1.5 rounded-full bg-brand-600"></div>
-                <span className="text-[9px] font-black uppercase tracking-widest">Cloud Syncing</span>
+                <span className="text-[9px] font-bold uppercase tracking-widest">Cloud Syncing</span>
               </div>
             )}
             <nav className="hidden md:flex gap-4">
@@ -64,7 +64,7 @@ const Layout: React.FC<LayoutProps> = ({ children, title, role, onRoleSwitch, is
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-12">
         <div className="mb-12 print:hidden">
-          <h2 className="text-4xl font-black text-slate-900 tracking-tight">{title}</h2>
+          <h2 className="text-4xl font-bold text-slate-900 tracking-tight">{title}</h2>
           <div className="h-2 w-24 bg-brand-600 mt-4 rounded-full"></div>
         </div>
         {children}

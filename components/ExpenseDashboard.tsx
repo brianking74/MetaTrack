@@ -57,7 +57,7 @@ const compactMoney = (n: number): string => {
 
 const KpiCard: React.FC<{ label: string; value: string; sub?: string; accent?: string }> = ({ label, value, sub, accent = 'text-slate-900' }) => (
   <div className="bg-white rounded-3xl border p-6 shadow-sm">
-    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{label}</p>
+    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{label}</p>
     <p className={`text-2xl font-bold mt-2 ${accent}`}>{value}</p>
     {sub && <p className="text-[11px] font-bold text-slate-400 mt-1">{sub}</p>}
   </div>
@@ -396,7 +396,7 @@ const ExpenseDashboard: React.FC<ExpenseDashboardProps> = ({ currentUserEmail, i
         <div className="flex flex-col lg:flex-row gap-6">
           <div className="flex-1 min-w-0 space-y-4">
             <div>
-              <h3 className="text-lg font-black text-slate-900">Expense Dashboard</h3>
+              <h3 className="text-lg font-bold text-slate-900">Expense Dashboard</h3>
               <p className="text-xs text-slate-400 font-bold mt-0.5">
                 Running totals across all expense claims{isLoading ? ' - loading...' : ` - ${claimCount} claims · ${itemCount} items in view`}
               </p>
@@ -469,14 +469,14 @@ const ExpenseDashboard: React.FC<ExpenseDashboardProps> = ({ currentUserEmail, i
           {!budgetMissing && (
             <div className="lg:flex-1 min-w-0 lg:border-l lg:border-slate-100 lg:pl-6">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Budget {budgetYear}</p>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Budget {budgetYear}</p>
                 {isGm && (
-                  <span className="px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-widest bg-blue-50 text-blue-700 border border-blue-200">GM only</span>
+                  <span className="px-2 py-0.5 rounded-full text-[8px] font-bold uppercase tracking-widest bg-blue-50 text-blue-700 border border-blue-200">GM only</span>
                 )}
               </div>
               {budget ? (
                 <>
-                  <p className="text-2xl font-black text-slate-900 mt-2">{formatMoney(budget.amount)}</p>
+                  <p className="text-2xl font-bold text-slate-900 mt-2">{formatMoney(budget.amount)}</p>
                   <div className="mt-3">
                     <Bar
                       pct={Math.min(budgetPct, 100)}
@@ -543,7 +543,7 @@ const ExpenseDashboard: React.FC<ExpenseDashboardProps> = ({ currentUserEmail, i
           {/* Trend chart - buckets + title follow the date filter (left) */}
           <div className="bg-white rounded-3xl border p-6 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{periodLabel}</p>
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{periodLabel}</p>
               <div className="flex items-center gap-3 text-[10px] font-bold text-slate-500">
                 <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-brand-500 inline-block" /> Total submitted</span>
                 <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-blue-800 inline-block" /> A&P approved</span>
@@ -552,7 +552,7 @@ const ExpenseDashboard: React.FC<ExpenseDashboardProps> = ({ currentUserEmail, i
             <div className="flex items-end gap-2 h-36">
               {trendBuckets.map((m, i) => (
                 <div key={m.key} className="flex-1 flex flex-col items-center gap-2 h-full justify-end min-w-0">
-                  <span className="text-[9px] font-black text-slate-500 whitespace-nowrap">{trendBuckets.length <= 16 ? compactMoney(m.total) : ''}</span>
+                  <span className="text-[9px] font-bold text-slate-500 whitespace-nowrap">{trendBuckets.length <= 16 ? compactMoney(m.total) : ''}</span>
                   <div className="flex items-end justify-center gap-[3px] w-full h-full">
                     <div
                       className={`w-[40%] rounded-t-md transition-all ${m.total > 0 ? 'bg-brand-500' : 'bg-slate-100'}`}
@@ -575,7 +575,7 @@ const ExpenseDashboard: React.FC<ExpenseDashboardProps> = ({ currentUserEmail, i
               one bar per approved claim (with the budget code on the label
               when a specific code is picked) */}
           <div className="bg-white rounded-3xl border p-6 shadow-sm">
-            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">{statusFilter === 'approved' ? 'A&P by claim' : 'By expense type'}</p>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4">{statusFilter === 'approved' ? 'A&P by claim' : 'By expense type'}</p>
             {statusFilter === 'approved' ? (
               byClaim.length === 0 ? (
                 <p className="text-xs text-slate-400 font-bold">Nothing matches the current filters.</p>
@@ -585,7 +585,7 @@ const ExpenseDashboard: React.FC<ExpenseDashboardProps> = ({ currentUserEmail, i
                     <div key={g.key}>
                       <div className="flex justify-between items-baseline mb-1.5">
                         <span className="text-xs font-bold text-slate-600">{g.label} <span className="text-slate-300">· {g.items} item{g.items === 1 ? '' : 's'}</span></span>
-                        <span className="text-xs font-black text-slate-800">{formatMoney(g.total)}</span>
+                        <span className="text-xs font-bold text-slate-800">{formatMoney(g.total)}</span>
                       </div>
                       <Bar pct={(g.total / maxClaimTotal) * 100} color="bg-blue-800" />
                     </div>
@@ -600,7 +600,7 @@ const ExpenseDashboard: React.FC<ExpenseDashboardProps> = ({ currentUserEmail, i
                   <div key={t.code}>
                     <div className="flex justify-between items-baseline mb-1.5">
                       <span className="text-xs font-bold text-slate-600">{t.label} <span className="text-slate-300">· {t.count} item{t.count === 1 ? '' : 's'}</span></span>
-                      <span className="text-xs font-black text-slate-800">{formatMoney(t.total)}</span>
+                      <span className="text-xs font-bold text-slate-800">{formatMoney(t.total)}</span>
                     </div>
                     <Bar pct={(t.total / maxTypeTotal) * 100} color="bg-brand-500" />
                   </div>
@@ -615,16 +615,16 @@ const ExpenseDashboard: React.FC<ExpenseDashboardProps> = ({ currentUserEmail, i
       {byStaff.length > 0 && (
         <div className="bg-white rounded-3xl border shadow-sm overflow-hidden">
           <div className="px-6 pt-6 pb-2">
-            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">By staff member</p>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">By staff member</p>
           </div>
           <table className="w-full text-left">
             <thead className="bg-slate-50 border-y">
               <tr>
-                <th className="px-6 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Staff</th>
-                <th className="px-6 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Claims</th>
-                <th className="px-6 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Items</th>
-                <th className="px-6 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Total</th>
-                <th className="px-6 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest w-1/3">Share</th>
+                <th className="px-6 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Staff</th>
+                <th className="px-6 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center">Claims</th>
+                <th className="px-6 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center">Items</th>
+                <th className="px-6 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Total</th>
+                <th className="px-6 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest w-1/3">Share</th>
               </tr>
             </thead>
             <tbody>
@@ -637,19 +637,19 @@ const ExpenseDashboard: React.FC<ExpenseDashboardProps> = ({ currentUserEmail, i
                         className="text-left group"
                         title={`View all claims from ${s.name}`}
                       >
-                        <p className="text-xs font-black text-slate-800 group-hover:text-brand-600 group-hover:underline">{s.name}</p>
+                        <p className="text-xs font-bold text-slate-800 group-hover:text-brand-600 group-hover:underline">{s.name}</p>
                         <p className="text-[10px] text-slate-400 font-bold group-hover:text-brand-500">{s.email}</p>
                       </button>
                     ) : (
                       <>
-                        <p className="text-xs font-black text-slate-800">{s.name}</p>
+                        <p className="text-xs font-bold text-slate-800">{s.name}</p>
                         <p className="text-[10px] text-slate-400 font-bold">{s.email}</p>
                       </>
                     )}
                   </td>
                   <td className="px-6 py-4 text-center text-xs font-bold text-slate-600">{s.claimCount}</td>
                   <td className="px-6 py-4 text-center text-xs font-bold text-slate-600">{s.items}</td>
-                  <td className="px-6 py-4 text-right text-xs font-black text-slate-900">{formatMoney(s.total)}</td>
+                  <td className="px-6 py-4 text-right text-xs font-bold text-slate-900">{formatMoney(s.total)}</td>
                   <td className="px-6 py-4"><Bar pct={(s.total / maxStaffTotal) * 100} color="bg-emerald-500" /></td>
                 </tr>
               ))}

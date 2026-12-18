@@ -61,7 +61,7 @@ const StatusChip: React.FC<{ claim: ExpenseClaim }> = ({ claim }) => {
   };
   const s = map[claim.status] || map.submitted;
   return (
-    <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border whitespace-nowrap ${s.classes}`}>
+    <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border whitespace-nowrap ${s.classes}`}>
       {s.text}
     </span>
   );
@@ -344,7 +344,7 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
   const noticeTotal = noticeClaims.reduce((t, c) => t + claimHkd(c), 0);
 
   const inputClass = "w-full px-5 py-3.5 bg-slate-50 border-2 border-slate-100 rounded-2xl text-slate-800 font-medium focus:border-slate-900 outline-none transition-all placeholder:text-slate-300";
-  const labelClass = "text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2";
+  const labelClass = "text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2";
 
   return (
     <div className="max-w-6xl mx-auto space-y-8">
@@ -352,7 +352,7 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
         <div className={`p-5 rounded-2xl border-l-4 shadow-sm ${noticeFirst.status === 'approved' ? 'bg-green-50 border-green-400' : noticeFirst.status === 'pending_gm' ? 'bg-amber-50 border-amber-400' : 'bg-red-50 border-red-400'}`}>
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className={`text-sm font-black ${noticeFirst.status === 'approved' ? 'text-green-700' : noticeFirst.status === 'pending_gm' ? 'text-amber-700' : 'text-red-700'}`}>
+              <p className={`text-sm font-bold ${noticeFirst.status === 'approved' ? 'text-green-700' : noticeFirst.status === 'pending_gm' ? 'text-amber-700' : 'text-red-700'}`}>
                 {noticeFirst.status === 'approved' ? 'Expense Claim Approved' : noticeFirst.status === 'pending_gm' ? 'Expense Claim Approved by Your Manager' : 'Expense Claim Not Approved'}
               </p>
               <p className="text-xs text-slate-600 mt-1">
@@ -371,7 +371,7 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
                 {noticeFirst.gmComment ? ` General Manager comment: "${noticeFirst.gmComment}"` : ''}
               </p>
             </div>
-            <button onClick={dismissNotice} className="text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-slate-600 whitespace-nowrap">Got it</button>
+            <button onClick={dismissNotice} className="text-[10px] font-bold uppercase tracking-widest text-slate-400 hover:text-slate-600 whitespace-nowrap">Got it</button>
           </div>
         </div>
       )}
@@ -379,7 +379,7 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
       {/* Submit form */}
       <div className="bg-white rounded-3xl shadow-xl border p-8 md:p-10">
         <div className="mb-8">
-          <h3 className="text-xl font-black text-slate-900">Submit Expense Claims</h3>
+          <h3 className="text-xl font-bold text-slate-900">Submit Expense Claims</h3>
           <p className="text-sm text-slate-500 mt-1">
             Log one or several claims in a single submission - press <strong>Add More</strong> for each additional claim.
             Every claim needs its own receipt. Once submitted, {managerName || 'your manager'} reviews it first and the General Manager gives the final approval. Approved claims are paid within 30 days.
@@ -399,14 +399,14 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
           {lines.map((line, idx) => (
             <div key={line.key} className="relative bg-slate-50/60 border-2 border-slate-100 rounded-3xl p-6 md:p-7 space-y-5">
               <div className="flex items-center justify-between">
-                <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-white border border-slate-200 text-slate-500">
+                <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-white border border-slate-200 text-slate-500">
                   {lines.length > 1 ? `Claim ${idx + 1} of ${lines.length}` : 'New Claim'}
                 </span>
                 {lines.length > 1 && (
                   <button
                     type="button"
                     onClick={() => removeLine(line.key)}
-                    className="text-[10px] font-black uppercase tracking-widest text-red-400 hover:text-red-600 transition-colors"
+                    className="text-[10px] font-bold uppercase tracking-widest text-red-400 hover:text-red-600 transition-colors"
                   >
                     Remove
                   </button>
@@ -474,14 +474,14 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
                     {companyRates ? (
                       rateForLine(line) != null ? (
                         <div className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3.5">
-                          <p className="text-sm font-black text-slate-800">1 {line.currency} = {fxRateText(rateForLine(line))} HKD</p>
+                          <p className="text-sm font-bold text-slate-800">1 {line.currency} = {fxRateText(rateForLine(line))} HKD</p>
                           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1 leading-relaxed">
                             Company rate{companyRates[line.currency]?.seeded ? ' (company default)' : ''}{rateSetDate(line.currency) ? ` · set ${rateSetDate(line.currency)}` : ''} - fixed by the administrator
                           </p>
                         </div>
                       ) : (
                         <div className="w-full rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5">
-                          <p className="text-xs font-black text-amber-700 leading-relaxed">No company rate is set for {line.currency} yet. Please ask your administrator to add one in the Admin Hub (FX Rates tab) - foreign-currency claims are paused until then.</p>
+                          <p className="text-xs font-bold text-amber-700 leading-relaxed">No company rate is set for {line.currency} yet. Please ask your administrator to add one in the Admin Hub (FX Rates tab) - foreign-currency claims are paused until then.</p>
                         </div>
                       )
                     ) : (
@@ -497,7 +497,7 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
                       />
                     )}
                     {(parseFloat(line.amount) || 0) > 0 && rateForLine(line) != null && (
-                      <p className="text-[11px] font-black text-brand-600 mt-1.5 uppercase tracking-widest">
+                      <p className="text-[11px] font-bold text-brand-600 mt-1.5 uppercase tracking-widest">
                         = {formatMoney(lineHkd(line))} HKD
                       </p>
                     )}
@@ -544,7 +544,7 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
                   type="file"
                   accept="image/png,image/jpeg,image/webp,image/heic,image/heif,application/pdf"
                   onChange={(e) => handleLineFileChange(line.key, e)}
-                  className="w-full text-sm text-slate-500 file:mr-4 file:py-3 file:px-6 file:rounded-2xl file:border-0 file:bg-slate-900 file:text-white file:text-xs file:font-black file:uppercase file:tracking-widest file:cursor-pointer hover:file:bg-black file:transition-all"
+                  className="w-full text-sm text-slate-500 file:mr-4 file:py-3 file:px-6 file:rounded-2xl file:border-0 file:bg-slate-900 file:text-white file:text-xs file:font-bold file:uppercase file:tracking-widest file:cursor-pointer hover:file:bg-black file:transition-all"
                 />
                 {line.file && (
                   <p className="text-xs font-bold text-slate-500 mt-2 flex items-center gap-2">
@@ -561,7 +561,7 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
               type="button"
               onClick={addLine}
               disabled={isSubmitting}
-              className="w-full py-4 rounded-2xl border-2 border-dashed border-slate-300 text-slate-500 font-black text-xs uppercase tracking-[0.2em] hover:border-slate-900 hover:text-slate-900 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full py-4 rounded-2xl border-2 border-dashed border-slate-300 text-slate-500 font-bold text-xs uppercase tracking-[0.2em] hover:border-slate-900 hover:text-slate-900 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               + Add More
             </button>
@@ -574,7 +574,7 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
           <div className="flex flex-col md:flex-row items-center justify-between gap-4 pt-2">
             <p className="text-xs font-bold text-slate-400">
               {lines.length > 1 ? (
-                <>{lines.length} claims ready &middot; Total <span className="text-slate-900 font-black">{formatMoney(totalAmount)}</span>{lines.some(l => isForeignCurrency(l.currency)) && <span className="text-slate-400"> (HKD)</span>}</>
+                <>{lines.length} claims ready &middot; Total <span className="text-slate-900 font-bold">{formatMoney(totalAmount)}</span>{lines.some(l => isForeignCurrency(l.currency)) && <span className="text-slate-400"> (HKD)</span>}</>
               ) : (
                 'Items submitted together are reviewed as one claim.'
               )}
@@ -582,7 +582,7 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
             <button
               type="submit"
               disabled={isSubmitting || !hasManager}
-              className="bg-slate-900 text-white px-10 py-4 rounded-2xl font-black text-xs uppercase tracking-[0.2em] shadow-lg hover:bg-black transition-all transform active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+              className="bg-slate-900 text-white px-10 py-4 rounded-2xl font-bold text-xs uppercase tracking-[0.2em] shadow-lg hover:bg-black transition-all transform active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
             >
               {isSubmitting
                 ? (submitProgress ? `Submitting ${submitProgress.current} of ${submitProgress.total}...` : 'Submitting...')
@@ -595,10 +595,10 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
       {/* My claims */}
       <div className="bg-white rounded-3xl shadow-xl border overflow-hidden">
         <div className="px-5 py-5 border-b bg-slate-50">
-          <h3 className="text-sm font-black text-slate-700 uppercase tracking-widest">My Claims ({claims.length})</h3>
+          <h3 className="text-sm font-bold text-slate-700 uppercase tracking-widest">My Claims ({claims.length})</h3>
         </div>
         {isLoading ? (
-          <div className="p-12 text-center text-xs font-black uppercase tracking-widest text-slate-300">Loading claims...</div>
+          <div className="p-12 text-center text-xs font-bold uppercase tracking-widest text-slate-300">Loading claims...</div>
         ) : loadError ? (
           <div className="p-8 text-center text-xs font-bold text-red-500">{loadError}</div>
         ) : claims.length === 0 ? (
@@ -611,12 +611,12 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
             <table className="w-full text-left">
               <thead className="bg-slate-50 border-b">
                 <tr>
-                  <th className="px-5 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Submitted</th>
-                  <th className="px-5 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Type</th>
-                  <th className="px-5 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Description</th>
-                  <th className="px-5 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Amount</th>
-                  <th className="px-5 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Status</th>
-                  <th className="px-5 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Receipt</th>
+                  <th className="px-5 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Submitted</th>
+                  <th className="px-5 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Type</th>
+                  <th className="px-5 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Description</th>
+                  <th className="px-5 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Amount</th>
+                  <th className="px-5 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Status</th>
+                  <th className="px-5 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Receipt</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -625,7 +625,7 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
                     <td className="px-5 py-5 text-xs font-bold text-slate-500 whitespace-nowrap">
                       {(c.createdAt || '').split('T')[0]}
                       {groupSizeOf(c) > 1 && (
-                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-0.5">part of {groupSizeOf(c)}-item claim</p>
+                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">part of {groupSizeOf(c)}-item claim</p>
                       )}
                     </td>
                     <td className="px-5 py-5">
@@ -645,7 +645,7 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
                     <td className="px-5 py-5 text-right whitespace-nowrap"><ClaimAmount claim={c} /></td>
                     <td className="px-5 py-5"><StatusChip claim={c} /></td>
                     <td className="px-5 py-5 text-right">
-                      <button onClick={() => openReceipt(c)} className="text-xs font-black text-brand-600 uppercase tracking-widest hover:underline whitespace-nowrap">View</button>
+                      <button onClick={() => openReceipt(c)} className="text-xs font-bold text-brand-600 uppercase tracking-widest hover:underline whitespace-nowrap">View</button>
                     </td>
                   </tr>
                 ))}

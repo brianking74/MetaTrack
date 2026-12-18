@@ -12,7 +12,7 @@ import { claimHkd, formatMoney, fxRateText, isForeignCurrency } from '../constan
  */
 const ClaimAmount: React.FC<{ claim: ExpenseClaim }> = ({ claim }) => (
   <div className="text-right">
-    <p className="text-sm font-black text-slate-800 whitespace-nowrap">{formatMoney(claimHkd(claim))}</p>
+    <p className="text-sm font-bold text-slate-800 whitespace-nowrap">{formatMoney(claimHkd(claim))}</p>
     {isForeignCurrency(claim.currency) && (
       <p className="text-[10px] font-bold text-slate-400 whitespace-nowrap mt-0.5">
         {formatMoney(claim.amount, claim.currency)} &times; {fxRateText(claim.fxRate)}

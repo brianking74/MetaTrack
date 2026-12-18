@@ -393,7 +393,7 @@ const App: React.FC = () => {
   if (isLoading) return (
     <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center text-slate-900 p-4">
       <div className="w-16 h-16 border-4 border-slate-900 border-t-transparent rounded-full animate-spin mb-4"></div>
-      <p className="text-xs font-black uppercase tracking-[0.4em] opacity-40">Initializing Portal...</p>
+      <p className="text-xs font-bold uppercase tracking-[0.4em] opacity-40">Initializing Portal...</p>
     </div>
   );
 
@@ -541,7 +541,7 @@ const App: React.FC = () => {
             ) : !EXPENSES_ENABLED ? (
               <button disabled title="Expense Claims - coming soon" className="pb-4 px-2 text-sm font-bold text-slate-300 cursor-not-allowed flex items-center gap-2">
                 Expense Claims
-                <span className="px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-widest bg-slate-100 text-slate-400 border border-slate-200">Soon</span>
+                <span className="px-2 py-0.5 rounded-full text-[8px] font-bold uppercase tracking-widest bg-slate-100 text-slate-400 border border-slate-200">Soon</span>
               </button>
             ) : null}
           </div>
@@ -557,7 +557,7 @@ const App: React.FC = () => {
         !selectedReviewType ? (
           <div className="max-w-4xl mx-auto py-12 px-6">
             <div className="text-center mb-12">
-              <h2 className="text-3xl font-black text-slate-900 mb-4">Select Review Stage</h2>
+              <h2 className="text-3xl font-bold text-slate-900 mb-4">Select Review Stage</h2>
               <p className="text-slate-500">Please select the review stage you wish to complete.</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -576,10 +576,10 @@ const App: React.FC = () => {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                     </svg>
                   </div>
-                  <h3 className="text-2xl font-black text-slate-900 mb-2">Mid-Year Review</h3>
+                  <h3 className="text-2xl font-bold text-slate-900 mb-2">Mid-Year Review</h3>
                   <p className="text-sm text-slate-500 mb-6">Reflection on progress and goals for the first half of the year.</p>
                   <div className="flex items-center gap-2">
-                    <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border ${
+                    <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border ${
                       isMidYearCompleted ? 'bg-green-50 text-green-600 border-green-200' : 
                       isMidYearSubmitted ? 'bg-blue-50 text-blue-600 border-blue-200' :
                       'bg-slate-50 text-slate-400 border-slate-200'
@@ -605,7 +605,7 @@ const App: React.FC = () => {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                   </div>
-                  <h3 className="text-2xl font-black text-slate-900 mb-2">Final Year Review</h3>
+                  <h3 className="text-2xl font-bold text-slate-900 mb-2">Final Year Review</h3>
                   <p className="text-sm text-slate-500 mb-6">Comprehensive annual performance evaluation and core competencies.</p>
                   <div className="flex items-center gap-2">
                     {!isMidYearCompleted ? (
@@ -614,7 +614,7 @@ const App: React.FC = () => {
                         Locked until Mid-Year is Completed
                       </span>
                     ) : (
-                      <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border ${
+                      <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border ${
                         finalAssessment?.status === 'reviewed' ? 'bg-green-50 text-green-600 border-green-200' : 
                         finalAssessment?.status === 'submitted' ? 'bg-brand-50 text-brand-600 border-brand-200' :
                         'bg-slate-50 text-slate-400 border-slate-200'
@@ -630,7 +630,7 @@ const App: React.FC = () => {
             <div className="mt-12 text-center">
               <button 
                 onClick={handleLogout}
-                className="text-xs font-black text-slate-400 uppercase tracking-widest hover:text-slate-600 transition-colors"
+                className="text-xs font-bold text-slate-400 uppercase tracking-widest hover:text-slate-600 transition-colors"
               >
                 Logout
               </button>
@@ -641,7 +641,7 @@ const App: React.FC = () => {
             <div className="space-y-6">
               <button 
                 onClick={() => setSelectedReviewType(null)}
-                className="text-xs font-black text-brand-600 uppercase tracking-widest hover:underline flex items-center gap-2 mb-4"
+                className="text-xs font-bold text-brand-600 uppercase tracking-widest hover:underline flex items-center gap-2 mb-4"
               >
                 &larr; Back to Selection
               </button>

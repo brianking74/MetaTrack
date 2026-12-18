@@ -519,7 +519,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
           ) : (
             <button disabled title="Expense Claims - coming soon" className="pb-4 px-2 text-sm font-bold text-slate-300 cursor-not-allowed flex items-center gap-2">
               Expenses
-              <span className="px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-widest bg-slate-100 text-slate-400 border border-slate-200">Soon</span>
+              <span className="px-2 py-0.5 rounded-full text-[8px] font-bold uppercase tracking-widest bg-slate-100 text-slate-400 border border-slate-200">Soon</span>
             </button>
           )}
           {role === 'manager' && EXPENSES_ENABLED && (
@@ -628,29 +628,29 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div className="bg-white rounded-3xl shadow-xl border p-8 mb-6 no-print">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h3 className="text-base font-black text-slate-800">Add a new staff member</h3>
+              <h3 className="text-base font-bold text-slate-800">Add a new staff member</h3>
               <p className="text-xs text-slate-400 mt-1">Creates their login account (Supabase Auth) AND adds them to the Staff Registry under their line manager. The manager must already exist in the registry.</p>
             </div>
             <button onClick={() => { setShowAddStaff(false); setAddMsg(null); }} className="text-slate-300 hover:text-slate-500 text-2xl leading-none" title="Close">&times;</button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
             <div>
-              <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Full Name</label>
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Full Name</label>
               <input value={newName} onChange={e => setNewName(e.target.value)} placeholder="e.g. Jenny Wong" className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
             </div>
             <div>
-              <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Email Address</label>
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Email Address</label>
               <input type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} placeholder="jenny.wong@meta-bev.com" className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
             </div>
             <div>
-              <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Password</label>
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Password</label>
               <div className="relative">
                 <input type={showNewPw ? 'text' : 'password'} value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="At least 6 characters" className="w-full rounded-xl border border-slate-200 px-4 py-3 pr-16 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
-                <button type="button" onClick={() => setShowNewPw(v => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-slate-600">{showNewPw ? 'Hide' : 'Show'}</button>
+                <button type="button" onClick={() => setShowNewPw(v => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase tracking-widest text-slate-400 hover:text-slate-600">{showNewPw ? 'Hide' : 'Show'}</button>
               </div>
             </div>
             <div>
-              <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Line Manager Name</label>
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Line Manager Name</label>
               <input list="add-staff-manager-names" value={newManager} onChange={e => setNewManager(e.target.value)} placeholder="Start typing to pick from the registry" className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
               <datalist id="add-staff-manager-names">
                 {managerNameOptions.map(n => <option key={n} value={n} />)}
@@ -674,7 +674,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div className="bg-white rounded-3xl shadow-xl border p-8 mb-6 no-print">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h3 className="text-base font-black text-slate-800">Edit registry entry{editingDisplayName ? ` - ${editingDisplayName}` : ''}</h3>
+              <h3 className="text-base font-bold text-slate-800">Edit registry entry{editingDisplayName ? ` - ${editingDisplayName}` : ''}</h3>
               <p className="text-xs text-slate-400 mt-1">
                 Signed in as <span className="font-bold text-slate-500">{editing.email}</span>. Your corrections are saved to ALL of this person's registry records (mid-year + final) in one go, so the pair can never disagree again. The email address is the login identity and cannot be changed here - if the email itself is wrong, delete this entry and re-add the person via Add Staff.
               </p>
@@ -683,18 +683,18 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
             <div>
-              <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Full Name</label>
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Full Name</label>
               <input value={editName} onChange={e => setEditName(e.target.value)} placeholder="e.g. Jenny Wong" className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
             </div>
             <div>
-              <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Line Manager Name</label>
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Line Manager Name</label>
               <input list="edit-staff-manager-names" value={editManagerName} onChange={e => setEditManagerName(e.target.value)} placeholder="Start typing to pick from the registry" className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
               <datalist id="edit-staff-manager-names">
                 {managerNameOptions.map(n => <option key={n} value={n} />)}
               </datalist>
             </div>
             <div>
-              <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Line Manager Email</label>
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Line Manager Email</label>
               <input type="email" value={editManagerEmail} onChange={e => setEditManagerEmail(e.target.value)} placeholder="manager@meta-bev.com" className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
             </div>
           </div>
@@ -715,11 +715,11 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <table className="w-full text-left">
           <thead className="bg-slate-50 border-b">
             <tr>
-              <th className="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Staff Member</th>
-              <th className="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Manager</th>
-              <th className="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Status</th>
-              <th className="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Score</th>
-              <th className="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Action</th>
+              <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Staff Member</th>
+              <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Manager</th>
+              <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Status</th>
+              <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center">Score</th>
+              <th className="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Action</th>
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -756,13 +756,13 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <p className="text-[11px] text-slate-400">{a.managerEmail}</p>
                   </td>
                   <td className="px-8 py-6">
-                    <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border ${status.classes}`}>
+                    <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border ${status.classes}`}>
                       {status.text}
                     </span>
                   </td>
                   <td className="px-8 py-6 text-center">
                     {a.reviewType === 'final' && a.overallPerformance.managerRating ? (
-                      <span className="text-sm font-black text-slate-800">
+                      <span className="text-sm font-bold text-slate-800">
                         {a.overallPerformance.managerRating.split(' - ')[0]}
                       </span>
                     ) : (
@@ -771,16 +771,16 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </td>
                   <td className="px-8 py-6 text-right">
                      <div className="flex justify-end gap-3">
-                      <button onClick={() => setSelectedAssessment(a)} className="text-xs font-black text-brand-600 uppercase tracking-widest hover:underline">
+                      <button onClick={() => setSelectedAssessment(a)} className="text-xs font-bold text-brand-600 uppercase tracking-widest hover:underline">
                         {a.status === 'submitted' ? 'Review & Rate' : a.status === 'reviewed' ? 'View Report' : 'View Details'}
                       </button>
                       {role === 'admin' && (
-                        <button onClick={() => startEdit(a)} className="text-xs font-black text-slate-400 uppercase tracking-widest hover:text-slate-600">
+                        <button onClick={() => startEdit(a)} className="text-xs font-bold text-slate-400 uppercase tracking-widest hover:text-slate-600">
                           Edit
                         </button>
                       )}
                       {role === 'admin' && (
-                        <button onClick={() => onDeleteAssessment(a.id)} className="text-xs font-black text-red-400 uppercase tracking-widest hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button onClick={() => onDeleteAssessment(a.id)} className="text-xs font-bold text-red-400 uppercase tracking-widest hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity">
                           Delete
                         </button>
                       )}
