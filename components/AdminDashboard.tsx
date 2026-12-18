@@ -745,7 +745,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <td className="px-8 py-6">
                     <div className="flex flex-col">
                       <p className="text-sm font-bold text-slate-800">{a.employeeDetails.fullName}</p>
-                      <p className={`text-[10px] font-black uppercase tracking-tight ${a.reviewType === 'mid-year' ? 'text-brand-600' : 'text-blue-600'}`}>
+                      <p className={`text-[10px] font-bold uppercase tracking-tight ${a.reviewType === 'mid-year' ? 'text-brand-600' : 'text-blue-600'}`}>
                         {a.reviewType === 'mid-year' ? 'Mid-Year' : 'Final Year'}
                       </p>
                     </div>

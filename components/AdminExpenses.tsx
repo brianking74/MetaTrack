@@ -52,7 +52,7 @@ interface AdminExpensesProps {
 const KpiCard: React.FC<{ label: string; value: string; sub?: string; accent?: string }> = ({ label, value, sub, accent = 'text-slate-900' }) => (
   <div className="bg-white rounded-3xl border p-6 shadow-sm">
     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{label}</p>
-    <p className={`text-2xl font-black mt-2 ${accent}`}>{value}</p>
+    <p className={`text-2xl font-bold mt-2 ${accent}`}>{value}</p>
     {sub && <p className="text-[11px] font-bold text-slate-400 mt-1">{sub}</p>}
   </div>
 );
