@@ -11,10 +11,20 @@ import { supabaseService } from './services/supabase.ts';
 import { EXPENSES_ENABLED, isExpensePilotUser, EXPENSE_GM_EMAIL } from './constants.ts';
 import confetti from 'canvas-confetti';
 
-// The administrator account. Its password lives ONLY as a salted hash inside
-// Supabase Auth (provisioned by supabase/import-users.mjs) - it no longer
-// exists anywhere in this source code.
-const SUPER_ADMIN_EMAIL = "admin@metabev.com";
+// Administrator accounts. Their passwords live ONLY as salted hashes inside
+// Supabase Auth (provisioned by supabase/import-users.mjs) - they no longer
+// exist anywhere in this source code.
+const PRIMARY_ADMIN_EMAIL = "admin@metabev.com";
+// Mailboxes that get the full Admin Hub (registry Add/Edit/Delete, CSV
+// import, expense analytics). hr@meta-bev.com joins so HR can maintain
+// staff names and add people themselves. IMPORTANT: this list only
+// unlocks the UI - the database side is the public.is_admin() function
+// in Supabase (see supabase/hr_admin.sql). Deploy BOTH halves together,
+// otherwise hr@ signs in as admin but every save is rejected by
+// row-level security.
+const ADMIN_EMAILS = [PRIMARY_ADMIN_EMAIL, "hr@meta-bev.com"];
+const isAdminEmail = (email: string) =>
+  ADMIN_EMAILS.includes(email.trim().toLowerCase());
 
 // Local fallback cache holds ONLY the signed-in person's own records with
 // password fields stripped, so a visitor's browser never stores the whole
@@ -104,7 +114,7 @@ const App: React.FC = () => {
       }
 
       setCurrentUserEmail(email);
-      if (email === SUPER_ADMIN_EMAIL) {
+      if (isAdminEmail(email)) {
         setRole('admin');
       } else if (
         !error &&
@@ -159,9 +169,11 @@ const App: React.FC = () => {
     e.preventDefault();
     const email = staffEmailInput.trim().toLowerCase();
 
-    // The administrator account has no staff records - it must go through
-    // the Manager Login form below.
-    if (email === SUPER_ADMIN_EMAIL) {
+    // The primary administrator account has no staff records - it must go
+    // through the Manager Login form below. hr@meta-bev.com deliberately
+    // keeps staff-portal access: HR is also an employee with their own
+    // review and expense claims, so only the primary admin is blocked here.
+    if (email === PRIMARY_ADMIN_EMAIL) {
       setAuthError('Administrator account detected. Please use the Manager Login form below.');
       return;
     }
@@ -219,7 +231,7 @@ const App: React.FC = () => {
         return;
       }
 
-      if (email === SUPER_ADMIN_EMAIL) {
+      if (isAdminEmail(email)) {
         setAssessments(data);
         setCurrentUserEmail(email);
         setRole('admin');
@@ -367,7 +379,7 @@ const App: React.FC = () => {
   const myEmailLower = currentUserEmail.toLowerCase().trim();
   const ownManagerEmail = (myStaffRecord?.managerEmail || '').toLowerCase().trim();
   const ownManagerIsSet = !!ownManagerEmail && ownManagerEmail.includes('@') && ownManagerEmail !== myEmailLower;
-  const expenseApproverEmail = ownManagerIsSet ? ownManagerEmail : SUPER_ADMIN_EMAIL;
+  const expenseApproverEmail = ownManagerIsSet ? ownManagerEmail : PRIMARY_ADMIN_EMAIL;
   const expenseApproverName = ownManagerIsSet ? myStaffRecord?.managerName : undefined;
 
   // PILOT MODE: while the expense module is being tested, only staff accounts

@@ -5,7 +5,8 @@ import { supabase } from './supabase.ts';
 // Company FX rates service
 // ============================================================
 // DB table : public.expense_fx_rates  (RLS: all signed-in users read,
-//            ONLY admin@metabev.com writes - see add_fx_rates.sql)
+//            ONLY portal administrators write - the public.is_admin()
+//            function, see add_fx_rates.sql + hr_admin.sql)
 // Semantics: one row per currency, rate = "HKD per 1 unit of the
 //            currency". The claim form shows these rates read-only and
 //            freezes the rate into each claim at submission, so later
@@ -94,7 +95,7 @@ export const fxRatesService = {
     } catch (err: any) {
       const msg = String(err?.message || '');
       if (msg.includes('row-level security') || msg.includes('permission')) {
-        return { success: false, error: 'The database rejected the save - only admin@metabev.com can change company rates.' };
+        return { success: false, error: 'The database rejected the save - only portal administrators can change company rates.' };
       }
       return { success: false, error: networkError(err, 'Could not save the rates.') };
     }
