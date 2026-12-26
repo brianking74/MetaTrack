@@ -29,22 +29,25 @@ export const EXPENSE_GM_TITLE = 'General Manager';
 // in-app banner and in the approval email (single source of truth).
 export const PAYMENT_TERMS_TEXT = 'Expense claims will be paid within 30 days.';
 
-// PILOT MODE - while the module is still being tested, ONLY the staff
-// accounts listed here see the "Expense Claims" tab in the employee portal;
-// it stays completely hidden from every other staff member. Managers and
-// admins are not affected by this list (they need their approval queues).
+// PILOT MODE - while this list is NON-EMPTY, only the staff accounts on it
+// see the "Expense Claims" tab in the employee portal; it stays hidden from
+// every other staff member. Managers and admins are not affected by this
+// list (they need their approval queues).
 //
-// To open the module to everyone later: set this list to empty  ->  []
-// and every staff member will get the tab automatically.
+// Currently: real company users only. The test accounts
+// (test.staff@metabev.com, daniel.wong@meta-bev.com) were removed on
+// 2026-12-26. To add a tester, append one line to the list. To open the
+// module to everyone (go-live), set the list to empty -> [].
 export const EXPENSES_PILOT_EMAILS: string[] = [
-  'test.staff@metabev.com',   // <- dedicated test account (see EXPENSES_RUNBOOK.md)
-  'daniel.wong@meta-bev.com', // <- multi-submission test account (Admin Hub, Oct 2026)
-  'hr@meta-bev.com',          // <- line manager for siksikc@meta-bev.com (client UAT, Nov 2026)
-  'siksikc@meta-bev.com',     // <- staff test claimant; claims route to hr@meta-bev.com
+  'siksikc@meta-bev.com',  // Siksik Chung - Sales (claims route to Sophia Ng)
+  'hr@meta-bev.com',       // Vanessa Chan - HR & Admin (claims route to Justin Chau)
 ];
 
+// Empty list = open to everyone. Mirrors the Netlify receipt-upload function,
+// which also treats an unset EXPENSE_PILOT_EMAILS allowlist as allow-all.
 export const isExpensePilotUser = (email?: string | null): boolean =>
-  !!email && EXPENSES_PILOT_EMAILS.some(e => e.toLowerCase().trim() === email.toLowerCase().trim());
+  EXPENSES_PILOT_EMAILS.length === 0 ||
+  (!!email && EXPENSES_PILOT_EMAILS.some(e => e.toLowerCase().trim() === email.toLowerCase().trim()));
 
 // Expense types. Codes are stored on every claim row - ONLY ADD new
 // entries, never rename or reuse a code (old claims keep their code and
