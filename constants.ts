@@ -41,6 +41,11 @@ export const PAYMENT_TERMS_TEXT = 'Expense claims will be paid within 30 days.';
 export const EXPENSES_PILOT_EMAILS: string[] = [
   'siksikc@meta-bev.com',  // Siksik Chung - Sales (claims route to Sophia Ng)
   'hr@meta-bev.com',       // Vanessa Chan - HR & Admin (claims route to Justin Chau)
+  'ivyl@meta-bev.com',
+  'rais@meta-bev.com',
+  'cecic@meta-bev.com',
+  'florencey@meta-bev.com',
+  'sophian@meta-bev.com',  // Sophia Ng - line manager for siksikc@meta-bev.com
 ];
 
 // Empty list = open to everyone. Mirrors the Netlify receipt-upload function,
