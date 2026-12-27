@@ -1,4 +1,5 @@
 
+import { Fragment } from 'react';
 import { Assessment, RoleType, ExpenseClaim } from '../types.ts';
 import { createBlankAssessment, EXPENSES_ENABLED, EXPENSE_GM_EMAIL } from '../constants.ts';
 import AppraisalReport from './AppraisalReport.tsx';
@@ -113,7 +114,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   // login identity (Supabase Auth + expense routing key), so it is
   // deliberately NOT editable here - a wrong email needs delete + re-add
   // via Add Staff.
-  const [editing, setEditing] = useState<{ email: string; originalManagerEmail: string } | null>(null);
+  const [editing, setEditing] = useState<{ email: string; originalManagerEmail: string; rowId: string } | null>(null);
   const [editingDisplayName, setEditingDisplayName] = useState('');
   const [editName, setEditName] = useState('');
   const [editManagerName, setEditManagerName] = useState('');
@@ -191,7 +192,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const startEdit = (a: Assessment) => {
     const email = (a.employeeDetails.email || '').toLowerCase().trim();
-    setEditing({ email, originalManagerEmail: (a.managerEmail || '').toLowerCase().trim() });
+    setEditing({ email, originalManagerEmail: (a.managerEmail || '').toLowerCase().trim(), rowId: a.id });
     setEditingDisplayName(a.employeeDetails.fullName || email);
     setEditName(a.employeeDetails.fullName || '');
     setEditManagerName(a.managerName || '');
@@ -670,47 +671,6 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         </div>
       )}
-      {role === 'admin' && editing && (
-        <div className="bg-white rounded-3xl shadow-xl border p-8 mb-6 no-print">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h3 className="text-base font-bold text-slate-800">Edit registry entry{editingDisplayName ? ` - ${editingDisplayName}` : ''}</h3>
-              <p className="text-xs text-slate-400 mt-1">
-                Signed in as <span className="font-bold text-slate-500">{editing.email}</span>. Your corrections are saved to ALL of this person's registry records (mid-year + final) in one go, so the pair can never disagree again. The email address is the login identity and cannot be changed here - if the email itself is wrong, delete this entry and re-add the person via Add Staff.
-              </p>
-            </div>
-            <button onClick={() => { setEditing(null); setEditMsg(null); }} className="text-slate-300 hover:text-slate-500 text-2xl leading-none" title="Close">&times;</button>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
-            <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Full Name</label>
-              <input value={editName} onChange={e => setEditName(e.target.value)} placeholder="e.g. Jenny Wong" className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Line Manager Name</label>
-              <input list="edit-staff-manager-names" value={editManagerName} onChange={e => setEditManagerName(e.target.value)} placeholder="Start typing to pick from the registry" className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
-              <datalist id="edit-staff-manager-names">
-                {managerNameOptions.map(n => <option key={n} value={n} />)}
-              </datalist>
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Line Manager Email</label>
-              <input type="email" value={editManagerEmail} onChange={e => setEditManagerEmail(e.target.value)} placeholder="manager@meta-bev.com" className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
-            </div>
-          </div>
-          {editMsg && (
-            <div className={`mt-4 rounded-xl px-4 py-3 text-xs font-bold leading-relaxed ${editMsg.ok ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-red-50 text-red-600 border border-red-200'}`}>
-              {editMsg.text}
-            </div>
-          )}
-          <div className="flex items-center gap-3 mt-5">
-            <button onClick={handleEditSave} disabled={editBusy} className={`px-5 py-2.5 rounded-lg text-xs font-bold text-white transition-colors ${editBusy ? 'bg-slate-300 cursor-not-allowed' : 'bg-brand-600 hover:bg-brand-700'}`}>
-              {editBusy ? 'Saving...' : 'Save Changes'}
-            </button>
-            <span className="text-[11px] text-slate-400">Future expense claims use the corrected name and route to the manager email above; claims already submitted keep what they were submitted with.</span>
-          </div>
-        </div>
-      )}
       <div className="bg-white rounded-3xl shadow-xl border overflow-hidden no-print">
         <table className="w-full text-left">
           <thead className="bg-slate-50 border-b">
@@ -741,7 +701,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
               const status = getStatusDisplay();
 
               return (
-                <tr key={a.id} className="hover:bg-slate-50 group">
+                <Fragment key={a.id}>
+                <tr className="hover:bg-slate-50 group">
                   <td className="px-8 py-6">
                     <div className="flex flex-col">
                       <p className="text-sm font-bold text-slate-800">{a.employeeDetails.fullName}</p>
@@ -787,6 +748,50 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                      </div>
                   </td>
                 </tr>
+                {role === 'admin' && editing && editing.rowId === a.id && (
+                  <tr className="bg-slate-50">
+                    <td colSpan={5} className="px-8 py-6">
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <h3 className="text-sm font-bold text-slate-800">Edit registry entry{editingDisplayName ? ` - ${editingDisplayName}` : ''}</h3>
+                          <p className="text-[11px] text-slate-400 mt-1">
+                            Editing <span className="font-bold text-slate-500">{editing.email}</span>. Your corrections are saved to ALL of this person's registry records (mid-year + final) in one go, so the pair can never disagree again. The email address is the login identity and cannot be changed here - if the email itself is wrong, delete this entry and re-add the person via Add Staff.
+                          </p>
+                        </div>
+                        <button onClick={() => { setEditing(null); setEditMsg(null); }} className="text-slate-300 hover:text-slate-500 text-2xl leading-none" title="Close">&times;</button>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                        <div>
+                          <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Full Name</label>
+                          <input value={editName} onChange={e => setEditName(e.target.value)} placeholder="e.g. Jenny Wong" className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Line Manager Name</label>
+                          <input list="edit-staff-manager-names" value={editManagerName} onChange={e => setEditManagerName(e.target.value)} placeholder="Start typing to pick from the registry" className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
+                          <datalist id="edit-staff-manager-names">
+                            {managerNameOptions.map(n => <option key={n} value={n} />)}
+                          </datalist>
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Line Manager Email</label>
+                          <input type="email" value={editManagerEmail} onChange={e => setEditManagerEmail(e.target.value)} placeholder="manager@meta-bev.com" className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
+                        </div>
+                      </div>
+                      {editMsg && (
+                        <div className={`mt-4 rounded-xl px-4 py-3 text-xs font-bold leading-relaxed ${editMsg.ok ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-red-50 text-red-600 border border-red-200'}`}>
+                          {editMsg.text}
+                        </div>
+                      )}
+                      <div className="flex items-center gap-3 mt-4">
+                        <button onClick={handleEditSave} disabled={editBusy} className={`px-5 py-2.5 rounded-lg text-xs font-bold text-white transition-colors ${editBusy ? 'bg-slate-300 cursor-not-allowed' : 'bg-brand-600 hover:bg-brand-700'}`}>
+                          {editBusy ? 'Saving...' : 'Save Changes'}
+                        </button>
+                        <span className="text-[11px] text-slate-400">Future expense claims use the corrected name and route to the manager email above; claims already submitted keep what they were submitted with.</span>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               );
             })}
           </tbody>
