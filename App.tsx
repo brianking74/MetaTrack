@@ -434,6 +434,11 @@ const App: React.FC = () => {
                   </span>
                   <input
                     type="email"
+                    name="staff-email"
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     placeholder="Enter your email"
                     className="w-full pl-11 pr-4 py-3 bg-white border border-[#DBDAE3] rounded-[10px] text-[15px] text-[#2F2B3D] font-medium placeholder:text-[#A8AAB4] outline-none focus:border-[#7367F0] focus:ring-[3px] focus:ring-[#7367F0]/20 transition-all"
                     value={staffEmailInput}
@@ -447,6 +452,11 @@ const App: React.FC = () => {
                   </span>
                   <input
                     type={showStaffPw ? 'text' : 'password'}
+                    name="staff-password"
+                    autoComplete="current-password"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     placeholder="Enter your password"
                     className="w-full pl-11 pr-11 py-3 bg-white border border-[#DBDAE3] rounded-[10px] text-[15px] text-[#2F2B3D] font-medium placeholder:text-[#A8AAB4] outline-none focus:border-[#7367F0] focus:ring-[3px] focus:ring-[#7367F0]/20 transition-all"
                     value={staffPasswordInput}
@@ -477,6 +487,11 @@ const App: React.FC = () => {
                   </span>
                   <input
                     type="email"
+                    name="manager-email"
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     placeholder="Manager Email"
                     className="w-full pl-11 pr-4 py-3 bg-white border border-[#DBDAE3] rounded-[10px] text-[15px] text-[#2F2B3D] font-medium placeholder:text-[#A8AAB4] outline-none focus:border-[#7367F0] focus:ring-[3px] focus:ring-[#7367F0]/20 transition-all"
                     value={assessorEmailInput}
@@ -490,6 +505,11 @@ const App: React.FC = () => {
                   </span>
                   <input
                     type={showMgrPw ? 'text' : 'password'}
+                    name="manager-password"
+                    autoComplete="current-password"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     placeholder="Access Password"
                     className="w-full pl-11 pr-11 py-3 bg-white border border-[#DBDAE3] rounded-[10px] text-[15px] text-[#2F2B3D] font-medium placeholder:text-[#A8AAB4] outline-none focus:border-[#7367F0] focus:ring-[3px] focus:ring-[#7367F0]/20 transition-all"
                     value={passwordInput}
