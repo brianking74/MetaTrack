@@ -17,6 +17,18 @@
 //        with conflictBehavior=fail, so an existing file is never
 //        overwritten. Returns { ok, fileId, fileName, size }.
 //
+// POST ?mode=session - mint a OneDrive upload session instead of
+//        accepting bytes. Body stays EMPTY; same auth headers as above.
+//        Returns { ok, uploadUrl, fileName }; the browser then PUTs the
+//        raw bytes straight to the session URL (Microsoft storage - no
+//        Netlify in the path) and reads the DriveItem id from the PUT
+//        response. Needed because Netlify's buffered function body only
+//        carries ~4.5 MB of raw bytes (6 MB platform limit, counted
+//        base64-encoded), so full-size PDFs up to the portal's 5 MB cap
+//        would 413 through the buffered path. Same Supabase session +
+//        pilot-allowlist checks as the buffered POST; the session URL is
+//        single-purpose and time-limited by Microsoft.
+//
 // DELETE ?claimId=&fileId= - remove a receipt file. Allowed when the
 //        file name carries the caller's own email slug (the claimant
 //        cleaning up the orphan after a failed claim insert), or when
@@ -44,8 +56,10 @@ const PILOT_EMAILS = (process.env.EXPENSE_PILOT_EMAILS || '')
   .split(',')
   .map((e) => e.toLowerCase().trim())
   .filter(Boolean);
-// Keep comfortably inside Netlify's synchronous function payload ceiling
-// (6 MB); the portal validates 5 MB before ever calling this function.
+// Backstop only. Netlify rejects buffered function bodies above ~4.5 MB
+// of raw bytes with HTTP 413 before this function ever runs (the 6 MB
+// documented limit counts the base64-encoded body), so receipts above
+// that take the ?mode=session route and never reach this check.
 const MAX_UPLOAD_BYTES = 6 * 1024 * 1024;
 
 const json = (status, body) =>
@@ -119,6 +133,42 @@ export default async (req) => {
     }
     if (!originalName) {
       return json(400, { error: 'Missing x-file-name header.' });
+    }
+
+    // ------------------------------------------------ POST ?mode=session
+    // Large receipts skip the buffered body entirely (Netlify caps function
+    // requests at ~4.5 MB of raw bytes): hand back a OneDrive upload
+    // session and let the browser PUT the bytes to Microsoft directly.
+    const sessionMode = new URL(req.url).searchParams.get('mode') === 'session';
+    if (sessionMode) {
+      const fileName = buildReceiptFileName(claimId, user.email, originalName);
+      let token;
+      try {
+        token = await getAppToken(config);
+      } catch (err) {
+        return json(502, { error: 'OneDrive authentication failed: ' + String(err?.message || err) });
+      }
+      // conflictBehavior=fail mirrors the buffered PUT: an existing file
+      // with the same name is never replaced.
+      const res = await graphCall(
+        config,
+        token,
+        'POST',
+        `/drives/${config.driveId}/items/${config.folderId}:/${encodeURIComponent(fileName)}:/createUploadSession`,
+        {
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ item: { '@microsoft.graph.conflictBehavior': 'fail' } }),
+        },
+      );
+      const body = await res.json().catch(() => null);
+      if (!res.ok || !body?.uploadUrl) {
+        if (res.status === 409 || body?.error?.code === 'nameAlreadyExists') {
+          return json(409, { error: 'A receipt file with this name already exists in the storage folder.' });
+        }
+        const detail = body?.error?.message || `HTTP ${res.status}`;
+        return json(502, { error: 'OneDrive refused the upload session: ' + detail });
+      }
+      return json(200, { ok: true, uploadUrl: body.uploadUrl, fileName: body.name || fileName });
     }
 
     const bytes = await req.arrayBuffer();

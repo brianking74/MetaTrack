@@ -16,6 +16,15 @@ import { compressReceiptImage } from './receiptImage.ts';
 const EXPENSES_TABLE = 'expense_claims';
 const RECEIPT_BUCKET = 'expense-receipts';
 
+// Raw bytes that may still travel through a Netlify function body. The
+// platform buffers function requests and base64-encodes binary payloads,
+// so its documented 6 MB ceiling is really ~4.5 MB of raw file - a 4.6 MB
+// PDF already 413s before our function runs. Receipts larger than this
+// take the upload-session route (the function only mints a OneDrive
+// session URL; the browser PUTs the bytes straight to Microsoft). Keep
+// this below the platform ceiling with headroom.
+const RECEIPT_FUNCTION_MAX_MB = 4.4;
+
 // Receipt storage backend (build-time flag, see EXPENSES_RUNBOOK.md ->
 // "Receipts in the client's OneDrive"):
 //   VITE_RECEIPT_STORAGE=onedrive -> receipts upload to the client's own
@@ -264,21 +273,56 @@ export const expensesService = {
         if (!sessionToken) {
           return { success: false, error: 'Your session has expired - please log in again.' };
         }
-        const res = await fetch('/.netlify/functions/onedrive-receipt-upload', {
-          method: 'POST',
-          headers: {
-            'Content-Type': uploadFile.type || 'application/octet-stream',
-            'x-claim-id': claimId,
-            'x-file-name': encodeURIComponent(file.name),
-            Authorization: `Bearer ${sessionToken}`
-          },
-          body: uploadFile
-        });
-        const body = await res.json().catch(() => null);
-        if (!res.ok || !body?.ok) {
-          return { success: false, error: body?.error || `Receipt upload failed (HTTP ${res.status}).` };
+        if (uploadFile.size > RECEIPT_FUNCTION_MAX_MB * 1024 * 1024) {
+          // Large receipts (typically full-size PDFs - photos are compressed
+          // above) cannot pass through the function body (see
+          // RECEIPT_FUNCTION_MAX_MB). The function only returns a short-lived
+          // OneDrive upload-session URL and the browser PUTs the raw bytes
+          // straight to Microsoft storage; the final PUT response carries the
+          // DriveItem JSON, so we get the file id without a second call.
+          const res = await fetch('/.netlify/functions/onedrive-receipt-upload?mode=session', {
+            method: 'POST',
+            headers: {
+              'x-claim-id': claimId,
+              'x-file-name': encodeURIComponent(file.name),
+              Authorization: `Bearer ${sessionToken}`
+            }
+          });
+          const body = await res.json().catch(() => null);
+          if (!res.ok || !body?.ok || !body?.uploadUrl) {
+            return { success: false, error: body?.error || `Receipt upload failed (HTTP ${res.status}).` };
+          }
+          const put = await fetch(body.uploadUrl, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': uploadFile.type || 'application/octet-stream',
+              'Content-Range': `bytes 0-${uploadFile.size - 1}/${uploadFile.size}`
+            },
+            body: uploadFile
+          });
+          const item = await put.json().catch(() => null);
+          if (!put.ok || !item?.id) {
+            const detail = item?.error?.message ? ' (' + item.error.message + ')' : '';
+            return { success: false, error: `Receipt upload failed${detail} (HTTP ${put.status}).` };
+          }
+          receiptFileId = item.id;
+        } else {
+          const res = await fetch('/.netlify/functions/onedrive-receipt-upload', {
+            method: 'POST',
+            headers: {
+              'Content-Type': uploadFile.type || 'application/octet-stream',
+              'x-claim-id': claimId,
+              'x-file-name': encodeURIComponent(file.name),
+              Authorization: `Bearer ${sessionToken}`
+            },
+            body: uploadFile
+          });
+          const body = await res.json().catch(() => null);
+          if (!res.ok || !body?.ok) {
+            return { success: false, error: body?.error || `Receipt upload failed (HTTP ${res.status}).` };
+          }
+          receiptFileId = body.fileId;
         }
-        receiptFileId = body.fileId;
       } catch (err: any) {
         return { success: false, error: 'Receipt upload failed: ' + (err?.message || 'network error') };
       }

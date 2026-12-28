@@ -195,8 +195,13 @@ The bridge is two Netlify Functions (added in this patch):
   orphan cleanup after a failed insert needs no database row, and users can
   only remove their own files (admin excepted).
 - Receipt images are compressed in the browser before upload (max 2048 px,
-  JPEG q0.85; PDFs pass through) - this is the A1 optimisation and it keeps
-  uploads well inside the ~6 MB Netlify function payload ceiling.
+  JPEG q0.85; PDFs pass through) - this is the A1 optimisation.
+- Receipts up to 4.4 MB upload through the Netlify function body. Netlify
+  buffers function requests and base64-encodes binary payloads, so its
+  documented 6 MB limit is really ~4.5 MB of raw file (HTTP 413 above that
+  - seen in the field with a 4.6 MB PDF). Larger receipts (4.4-5 MB) take
+  the `?mode=session` route: the function only mints a OneDrive upload
+  session and the browser PUTs the bytes straight to Microsoft storage.
 
 ## Notes
 
