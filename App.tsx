@@ -76,14 +76,13 @@ const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [dbStatus, setDbStatus] = useState<{ connected: boolean; error?: string }>({ connected: true });
   
-  const [staffEmailInput, setStaffEmailInput] = useState("");
-  const [staffPasswordInput, setStaffPasswordInput] = useState("");
-  const [assessorEmailInput, setAssessorEmailInput] = useState("");
-  const [passwordInput, setPasswordInput] = useState("");
+  // Single unified login: one box for everyone - managers, team members
+  // and admins. The role is auto-routed after authentication.
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
   const [authError, setAuthError] = useState("");
   const [isSigningIn, setIsSigningIn] = useState(false);
-  const [showStaffPw, setShowStaffPw] = useState(false);
-  const [showMgrPw, setShowMgrPw] = useState(false);
+  const [showLoginPw, setShowLoginPw] = useState(false);
   // Self-service password reset (Supabase recovery email flow).
   const [resetMode, setResetMode] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
@@ -133,7 +132,7 @@ const App: React.FC = () => {
         (data.some(a => a.managerEmail.toLowerCase() === email) ||
          // The GM keeps the Manager Hub on refresh too - she has no direct
          // reports in the registry but owns the final approval stage
-         // (mirrors the isGmLogin check in handleAssessorLogin).
+         // (mirrors the GM check in the unified handleLogin below).
          email === EXPENSE_GM_EMAIL.toLowerCase())
       ) {
         setRole('manager');
@@ -185,61 +184,20 @@ const App: React.FC = () => {
     };
   }, []);
 
-  const handleStaffLogin = async (e: React.FormEvent) => {
+  // Single unified login: every account signs in through this one form and
+  // the role is decided AFTER authentication, from what the database
+  // returns under RLS - the exact same logic as the session-restore path
+  // (enterWith above). Admins get the Admin Hub, people with team reports
+  // (or the GM) get the Manager Hub, everyone else lands in the Team
+  // Member Portal. Dual-role people start in the Manager Hub and can flip
+  // to their own reviews with the header toggle, and back, any time.
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const email = staffEmailInput.trim().toLowerCase();
-
-    // The primary administrator account has no staff records - it must go
-    // through the Manager Login form below. hr@meta-bev.com deliberately
-    // keeps staff-portal access: HR is also an employee with their own
-    // review and expense claims, so only the primary admin is blocked here.
-    if (email === PRIMARY_ADMIN_EMAIL) {
-      setAuthError('Administrator account detected. Please use the Manager Login form below.');
-      return;
-    }
+    const email = loginEmail.trim().toLowerCase();
 
     setIsSigningIn(true);
     try {
-      // Real server-side authentication (password verified by Supabase Auth).
-      const result = await supabaseService.signIn(email, staffPasswordInput);
-      if (!result.success) {
-        setAuthError(result.error || 'Login failed.');
-        return;
-      }
-
-      // With RLS this returns only rows this person is allowed to see.
-      const { data, error } = await supabaseService.getAllAssessments();
-      if (error) {
-        setAuthError(`Signed in, but could not load your reviews: ${error}`);
-        return;
-      }
-
-      const ownRows = data.filter(a => a.employeeDetails.email.toLowerCase() === email);
-      if (ownRows.length === 0) {
-        await supabaseService.signOut();
-        setAuthError(`No reviews are assigned to "${email}" yet. Please contact your administrator to be added to the registry.`);
-        return;
-      }
-
-      setAssessments(data);
-      setCurrentUserEmail(email);
-      setRole('staff');
-      setSelectedReviewType(null);
-      setStaffTab('review');
-      setStaffPasswordInput("");
-      cacheRelevantReviews(email, data);
-    } finally {
-      setIsSigningIn(false);
-    }
-  };
-
-  const handleAssessorLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const email = assessorEmailInput.trim().toLowerCase();
-
-    setIsSigningIn(true);
-    try {
-      const result = await supabaseService.signIn(email, passwordInput);
+      const result = await supabaseService.signIn(email, loginPassword);
       if (!result.success) {
         setAuthError(result.error || 'Login failed.');
         return;
@@ -251,30 +209,33 @@ const App: React.FC = () => {
         return;
       }
 
-      if (isAdminEmail(email)) {
-        setAssessments(data);
-        setCurrentUserEmail(email);
-        setRole('admin');
-        setPasswordInput("");
-        cacheRelevantReviews(email, data);
-        return;
-      }
+      const isAdmin = isAdminEmail(email);
+      // The General Manager may have no direct reports in the registry but
+      // owns the FINAL approval stage for every expense claim (GM Approvals
+      // tab), so she is routed to the Manager Hub like any manager.
+      const managesTeam = data.some(a => a.managerEmail.toLowerCase() === email) || email === EXPENSE_GM_EMAIL.toLowerCase();
+      const hasOwnRecords = data.some(a => a.employeeDetails.email.toLowerCase() === email);
 
-      const managedRows = data.filter(a => a.managerEmail.toLowerCase() === email);
-      // The General Manager signs in here too - she may not have direct
-      // reports in the registry, but she owns the FINAL approval stage for
-      // every expense claim in the company (GM Approvals tab).
-      const isGmLogin = email === EXPENSE_GM_EMAIL.toLowerCase();
-      if (managedRows.length === 0 && !isGmLogin) {
+      // Degenerate account: the password is valid but this person is in no
+      // registry at all - neither own reviews nor reports to manage.
+      if (!isAdmin && !managesTeam && !hasOwnRecords) {
         await supabaseService.signOut();
-        setAuthError(`"${email}" has no team reports. If you are a team member, please use the Team Member Portal above.`);
+        setAuthError(`No records are linked to "${email}" yet. Please contact your administrator to be added to the registry.`);
         return;
       }
 
       setAssessments(data);
       setCurrentUserEmail(email);
-      setRole('manager');
-      setPasswordInput("");
+      setSelectedReviewType(null);
+      setStaffTab('review');
+      if (isAdmin) {
+        setRole('admin');
+      } else if (managesTeam) {
+        setRole('manager');
+      } else {
+        setRole('staff');
+      }
+      setLoginPassword("");
       cacheRelevantReviews(email, data);
     } finally {
       setIsSigningIn(false);
@@ -493,6 +454,18 @@ const App: React.FC = () => {
   const isMidYearCompleted = midYearAssessment?.status === 'reviewed';
   const isMidYearSubmitted = midYearAssessment?.status === 'submitted';
 
+  // Dual-role people: they have their own reviews AND manage a team. They
+  // land in the Manager Hub; the header toggle flips them to their own
+  // Team Member Portal (and back) without signing out. Admins and people
+  // with a single role never see the toggle.
+  const managesAnyTeam = assessments.some(a => a.managerEmail.toLowerCase() === currentUserEmail.toLowerCase());
+  const hasOwnRecords = assessments.some(a => a.employeeDetails.email.toLowerCase() === currentUserEmail.toLowerCase());
+  const roleToggle = role === 'manager' && hasOwnRecords
+    ? { label: 'My Reviews', onClick: () => { setRole('staff'); setStaffTab('review'); setSelectedReviewType(null); } }
+    : role === 'staff' && managesAnyTeam
+      ? { label: 'My Team', onClick: () => setRole('manager') }
+      : undefined;
+
   if (isLoading) return (
     <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center text-slate-900 p-4">
       <div className="w-16 h-16 border-4 border-slate-900 border-t-transparent rounded-full animate-spin mb-4"></div>
@@ -654,23 +627,23 @@ const App: React.FC = () => {
               ) : (
                 <>
               <h1 className="text-[1.75rem] font-bold text-[#2F2B3D] tracking-tight mb-8">Employee Portal</h1>
-              <form onSubmit={handleStaffLogin} className="space-y-4">
-                <span className="text-[11px] font-bold text-[#8B8796] uppercase tracking-[0.18em] block mb-1">Team Member Portal</span>
+              <p className="text-[13px] text-[#6D6684] -mt-4 mb-6">Managers and team members use the same login - your view opens automatically.</p>
+              <form onSubmit={handleLogin} className="space-y-4">
                 <div className="relative">
                   <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8AAB4] pointer-events-none">
                     <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}><path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
                   </span>
                   <input
                     type="email"
-                    name="staff-email"
+                    name="login-email"
                     autoComplete="email"
                     autoCapitalize="none"
                     autoCorrect="off"
                     spellCheck={false}
                     placeholder="Enter your email"
                     className="w-full pl-11 pr-4 py-3 bg-white border border-[#DBDAE3] rounded-[10px] text-[15px] text-[#2F2B3D] font-medium placeholder:text-[#A8AAB4] outline-none focus:border-[#7367F0] focus:ring-[3px] focus:ring-[#7367F0]/20 transition-all"
-                    value={staffEmailInput}
-                    onChange={(e) => setStaffEmailInput(e.target.value)}
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
                     required
                   />
                 </div>
@@ -679,20 +652,20 @@ const App: React.FC = () => {
                     <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}><path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
                   </span>
                   <input
-                    type={showStaffPw ? 'text' : 'password'}
-                    name="staff-password"
+                    type={showLoginPw ? 'text' : 'password'}
+                    name="login-password"
                     autoComplete="current-password"
                     autoCapitalize="none"
                     autoCorrect="off"
                     spellCheck={false}
                     placeholder="Enter your password"
                     className="w-full pl-11 pr-11 py-3 bg-white border border-[#DBDAE3] rounded-[10px] text-[15px] text-[#2F2B3D] font-medium placeholder:text-[#A8AAB4] outline-none focus:border-[#7367F0] focus:ring-[3px] focus:ring-[#7367F0]/20 transition-all"
-                    value={staffPasswordInput}
-                    onChange={(e) => setStaffPasswordInput(e.target.value)}
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
                     required
                   />
-                  <button type="button" onClick={() => setShowStaffPw(!showStaffPw)} aria-label={showStaffPw ? 'Hide password' : 'Show password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A8AAB4] hover:text-[#7367F0] transition-colors">
-                    {showStaffPw ? (
+                  <button type="button" onClick={() => setShowLoginPw(!showLoginPw)} aria-label={showLoginPw ? 'Hide password' : 'Show password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A8AAB4] hover:text-[#7367F0] transition-colors">
+                    {showLoginPw ? (
                       <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}><path strokeLinecap="round" strokeLinejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29" /></svg>
                     ) : (
                       <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
@@ -700,60 +673,7 @@ const App: React.FC = () => {
                   </button>
                 </div>
                 <button type="submit" disabled={isSigningIn} className="w-full bg-[#7367F0] hover:bg-[#685DD8] text-white py-3 rounded-[10px] font-semibold text-[15px] shadow-[0_8px_16px_-6px_rgba(115,103,240,0.5)] transition-all active:scale-[0.98] disabled:opacity-60">
-                  {isSigningIn ? 'Signing in...' : 'Staff Login'}
-                </button>
-              </form>
-              <div className="relative flex items-center my-7">
-                <div className="flex-grow border-t border-[#EAEAF0]"></div>
-                <span className="flex-shrink mx-4 text-[11px] font-bold text-[#8B8796] uppercase tracking-[0.18em]">Administrative Hub</span>
-                <div className="flex-grow border-t border-[#EAEAF0]"></div>
-              </div>
-              <form onSubmit={handleAssessorLogin} className="space-y-4">
-                <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8AAB4] pointer-events-none">
-                    <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}><path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
-                  </span>
-                  <input
-                    type="email"
-                    name="manager-email"
-                    autoComplete="email"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    placeholder="Manager Email"
-                    className="w-full pl-11 pr-4 py-3 bg-white border border-[#DBDAE3] rounded-[10px] text-[15px] text-[#2F2B3D] font-medium placeholder:text-[#A8AAB4] outline-none focus:border-[#7367F0] focus:ring-[3px] focus:ring-[#7367F0]/20 transition-all"
-                    value={assessorEmailInput}
-                    onChange={(e) => setAssessorEmailInput(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8AAB4] pointer-events-none">
-                    <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}><path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
-                  </span>
-                  <input
-                    type={showMgrPw ? 'text' : 'password'}
-                    name="manager-password"
-                    autoComplete="current-password"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    placeholder="Access Password"
-                    className="w-full pl-11 pr-11 py-3 bg-white border border-[#DBDAE3] rounded-[10px] text-[15px] text-[#2F2B3D] font-medium placeholder:text-[#A8AAB4] outline-none focus:border-[#7367F0] focus:ring-[3px] focus:ring-[#7367F0]/20 transition-all"
-                    value={passwordInput}
-                    onChange={(e) => setPasswordInput(e.target.value)}
-                    required
-                  />
-                  <button type="button" onClick={() => setShowMgrPw(!showMgrPw)} aria-label={showMgrPw ? 'Hide password' : 'Show password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A8AAB4] hover:text-[#7367F0] transition-colors">
-                    {showMgrPw ? (
-                      <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}><path strokeLinecap="round" strokeLinejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29" /></svg>
-                    ) : (
-                      <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
-                    )}
-                  </button>
-                </div>
-                <button type="submit" disabled={isSigningIn} className="w-full bg-[#7367F0]/10 hover:bg-[#7367F0]/20 text-[#7367F0] py-3 rounded-[10px] font-semibold text-[15px] transition-all active:scale-[0.98] disabled:opacity-60">
-                  {isSigningIn ? 'Signing in...' : 'Manager Login'}
+                  {isSigningIn ? 'Signing in...' : 'Sign in'}
                 </button>
               </form>
               {authError && (
@@ -775,7 +695,7 @@ const App: React.FC = () => {
   const currentAssessment = selectedReviewType === 'mid-year' ? midYearAssessment : finalAssessment;
 
   return (
-    <Layout title={role === 'staff' ? (staffTab === 'expenses' && staffExpensesLive ? 'Expense Claims' : 'Performance Review') : 'Manager Hub'} role={role === 'staff' ? 'employee' : 'admin'} onRoleSwitch={handleLogout} isSyncing={isSyncing}>
+    <Layout title={role === 'staff' ? (staffTab === 'expenses' && staffExpensesLive ? 'Expense Claims' : 'Performance Review') : 'Manager Hub'} role={role === 'staff' ? 'employee' : 'admin'} onRoleSwitch={handleLogout} isSyncing={isSyncing} roleToggle={roleToggle}>
       {role === 'staff' ? (
         <>
           {/* Portal tabs - Performance Review | Expense Claims */}
