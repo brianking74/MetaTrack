@@ -503,23 +503,13 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
                     )}
                   </div>
                 )}
-                <div className={isForeignCurrency(line.currency) ? '' : 'md:col-span-2'}>
+                <div className="md:col-span-2">
                   <label className={labelClass}>Customer / Client (optional)</label>
                   <input
                     type="text"
                     value={line.customerName}
                     onChange={(e) => updateLine(line.key, { customerName: e.target.value })}
                     placeholder="e.g. ABC Corp"
-                    className={inputClass}
-                  />
-                </div>
-                <div>
-                  <label className={labelClass}>Brand Budget Code (optional)</label>
-                  <input
-                    type="text"
-                    value={line.budgetCode}
-                    onChange={(e) => updateLine(line.key, { budgetCode: e.target.value })}
-                    placeholder="e.g. EST008"
                     className={inputClass}
                   />
                 </div>
