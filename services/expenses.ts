@@ -49,6 +49,8 @@ const mapClaim = (row: any): ExpenseClaim => ({
   amountHkd: row.amount_hkd != null ? Number(row.amount_hkd) : undefined,
   customerName: row.customer_name || '',
   budgetCode: row.budget_code || '',
+  contactName: row.contact_name || '',
+  contactPosition: row.contact_position || '',
   receiptPath: row.receipt_path || '',
   receiptName: row.receipt_name,
   receiptType: row.receipt_type,
@@ -82,6 +84,8 @@ const mapClaimToRow = (c: ExpenseClaim) => ({
   amount_hkd: c.amountHkd ?? c.amount,
   customer_name: c.customerName?.trim() || null,
   budget_code: c.budgetCode?.trim() || null,
+  contact_name: c.contactName?.trim() || null,
+  contact_position: c.contactPosition?.trim() || null,
   receipt_path: c.receiptPath || null,
   receipt_name: c.receiptName,
   receipt_type: c.receiptType,
@@ -143,7 +147,9 @@ export const notifyClaimEvent = (
     fxRate: c.fxRate,
     amountHkd: c.amountHkd,
     customerName: c.customerName,
-    budgetCode: c.budgetCode
+    budgetCode: c.budgetCode,
+    contactName: c.contactName,
+    contactPosition: c.contactPosition
   }));
   notifyByEmail(event, claims[0], items, claims.reduce((t, c) => t + claimHkd(c), 0));
 };
@@ -230,7 +236,9 @@ export const expensesService = {
     currency?: string;      // default HKD
     fxRate?: number;        // HKD per 1 unit of currency; forced to 1 for HKD
     customerName?: string;
-    budgetCode?: string;
+    contactName?: string;     // mandatory: person at the customer
+    contactPosition?: string; // mandatory: their position / title
+    budgetCode?: string;      // optional brand budget code
   }, file: File, opts?: {
     claimGroupId?: string;  // shared id linking all lines of one submission
     notify?: boolean;       // default true; batch submissions notify once at the end
@@ -241,6 +249,9 @@ export const expensesService = {
     const managerEmail = input.managerEmail.toLowerCase().trim();
     if (!managerEmail || !managerEmail.includes('@')) {
       return { success: false, error: 'No manager is on file for your account. Please contact your administrator.' };
+    }
+    if (!input.customerName?.trim() || !input.contactName?.trim() || !input.contactPosition?.trim()) {
+      return { success: false, error: 'Customer name, contact name and contact position are required.' };
     }
 
     const fileError = validateReceiptFile(file);
@@ -365,6 +376,8 @@ export const expensesService = {
       amountHkd,
       customerName: input.customerName?.trim() || '',
       budgetCode: input.budgetCode?.trim() || '',
+      contactName: input.contactName?.trim() || '',
+      contactPosition: input.contactPosition?.trim() || '',
       receiptPath,
       receiptName: file.name,
       receiptType: uploadFile.type || file.type || 'application/octet-stream',

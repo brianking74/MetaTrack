@@ -101,9 +101,9 @@ const GmReviewCard: React.FC<{
             <span className="text-xs font-bold text-slate-500 whitespace-nowrap md:w-24">{c.expenseDate}</span>
             <div className="flex-1 min-w-0">
               <p className="text-sm text-slate-600">{c.description}</p>
-              {(c.customerName || c.budgetCode) && (
+              {(c.customerName || c.contactName || c.budgetCode) && (
                 <p className="text-[11px] text-slate-400 mt-0.5 truncate">
-                  {c.customerName}{c.customerName && c.budgetCode ? ' \u00b7 ' : ''}{c.budgetCode ? `Budget: ${c.budgetCode}` : ''}
+                  {[c.customerName, c.contactName && `${c.contactName}${c.contactPosition ? ` (${c.contactPosition})` : ''}`, c.budgetCode && `Budget: ${c.budgetCode}`].filter(Boolean).join(' \u00b7 ')}
                 </p>
               )}
             </div>
@@ -226,9 +226,9 @@ const GmExpenses: React.FC<GmExpensesProps> = ({ claims, isLoading, error, curre
                     </td>
                     <td className="px-5 py-5 max-w-[240px]">
                       <p className="text-xs text-slate-600 truncate" title={c.description}>{c.description}</p>
-                      {(c.customerName || c.budgetCode) && (
+                      {(c.customerName || c.contactName || c.budgetCode) && (
                         <p className="text-[11px] text-slate-400 mt-1 truncate">
-                          {c.customerName}{c.customerName && c.budgetCode ? ' \u00b7 ' : ''}{c.budgetCode ? `Budget: ${c.budgetCode}` : ''}
+                          {[c.customerName, c.contactName && `${c.contactName}${c.contactPosition ? ` (${c.contactPosition})` : ''}`, c.budgetCode && `Budget: ${c.budgetCode}`].filter(Boolean).join(' \u00b7 ')}
                         </p>
                       )}
                       {c.reviewComment && <p className="text-[11px] text-slate-400 italic mt-1 truncate" title={c.reviewComment}>Mgr: "{c.reviewComment}"</p>}

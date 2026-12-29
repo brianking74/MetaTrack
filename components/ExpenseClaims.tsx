@@ -25,7 +25,9 @@ interface ClaimLine {
   amount: string;
   currency: string;      // EXPENSE_CURRENCIES code, default HKD
   fxRate: string;        // mirror of the company rate (manual entry only until the rates table exists)
-  customerName: string;  // optional customer / client
+  customerName: string;  // customer/client the expense was for (mandatory)
+  contactName: string;   // contact person at the customer (mandatory)
+  contactPosition: string; // the contact person's position / title (mandatory)
   budgetCode: string;    // optional brand budget code, e.g. EST008
   file: File | null;
 }
@@ -48,6 +50,8 @@ const makeLine = (copyFrom?: ClaimLine): ClaimLine => ({
   currency: copyFrom?.currency || 'HKD',
   fxRate: copyFrom?.fxRate || '1',
   customerName: copyFrom?.customerName || '',
+  contactName: copyFrom?.contactName || '',
+  contactPosition: copyFrom?.contactPosition || '',
   budgetCode: copyFrom?.budgetCode || '',
   file: null,
 });
@@ -224,6 +228,9 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
       if (!l.expenseType) return `${label}please choose an expense type.`;
       if (!l.expenseDate) return `${label}please choose the date of the expense.`;
       if (!l.description.trim()) return `${label}please describe the expense (what it was for).`;
+      if (!l.customerName.trim()) return `${label}please enter the customer name.`;
+      if (!l.contactName.trim()) return `${label}please enter the contact name at the customer.`;
+      if (!l.contactPosition.trim()) return `${label}please enter the contact's position.`;
       const amt = parseFloat(l.amount);
       if (!amt || amt <= 0) return `${label}please enter a valid claim amount.`;
       if (isForeignCurrency(l.currency)) {
@@ -279,6 +286,8 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
           currency: line.currency,
           fxRate: rateForLine(line) ?? 0, // validation guarantees a rate exists here
           customerName: line.customerName,
+          contactName: line.contactName,
+          contactPosition: line.contactPosition,
           budgetCode: line.budgetCode
         }, line.file!, { claimGroupId: groupId, notify: false });
 
@@ -504,19 +513,42 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
                   </div>
                 )}
                 <div className="md:col-span-2">
-                  <label className={labelClass}>Customer / Client (optional)</label>
+                  <label className={labelClass}>Customer Name</label>
                   <input
                     type="text"
                     value={line.customerName}
                     onChange={(e) => updateLine(line.key, { customerName: e.target.value })}
                     placeholder="e.g. ABC Corp"
                     className={inputClass}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Contact Name</label>
+                  <input
+                    type="text"
+                    value={line.contactName}
+                    onChange={(e) => updateLine(line.key, { contactName: e.target.value })}
+                    placeholder="e.g. John Chan"
+                    className={inputClass}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Contact Position</label>
+                  <input
+                    type="text"
+                    value={line.contactPosition}
+                    onChange={(e) => updateLine(line.key, { contactPosition: e.target.value })}
+                    placeholder="e.g. Purchasing Manager"
+                    className={inputClass}
+                    required
                   />
                 </div>
               </div>
 
               <div>
-                <label className={labelClass}>Description / Business Purpose</label>
+                <label className={labelClass}>Business Purpose</label>
                 <textarea
                   value={line.description}
                   onChange={(e) => updateLine(line.key, { description: e.target.value })}
@@ -624,9 +656,9 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
                     </td>
                     <td className="px-5 py-5 max-w-[280px]">
                       <p className="text-xs text-slate-600 truncate" title={c.description}>{c.description}</p>
-                      {(c.customerName || c.budgetCode) && (
+                      {(c.customerName || c.contactName || c.budgetCode) && (
                         <p className="text-[11px] text-slate-400 mt-1 truncate">
-                          {c.customerName}{c.customerName && c.budgetCode ? ' \u00b7 ' : ''}{c.budgetCode ? `Budget: ${c.budgetCode}` : ''}
+                          {[c.customerName, c.contactName && `${c.contactName}${c.contactPosition ? ` (${c.contactPosition})` : ''}`, c.budgetCode && `Budget: ${c.budgetCode}`].filter(Boolean).join(' \u00b7 ')}
                         </p>
                       )}
                       {c.reviewComment && <p className="text-[11px] text-slate-400 italic mt-1 truncate" title={c.reviewComment}>Mgr: "{c.reviewComment}"</p>}

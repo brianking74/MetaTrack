@@ -100,12 +100,15 @@ const amountCell = (it) => {
     `<span style="color:#64748b;font-size:11px;font-weight:600">= ${moneyOf('HKD', hkdOf(it))} HKD</span>`;
 };
 
-/** Muted sub-line for customer / budget code, shown under the description. */
+/** Muted sub-line for customer / contact / budget code, shown under the description. */
 const metaLine = (it) => {
   const customer = (it.customerName || '').trim();
+  const contactName = (it.contactName || '').trim();
+  const contactPos = (it.contactPosition || '').trim();
+  const contact = contactName ? `${contactName}${contactPos ? ` (${contactPos})` : ''}` : '';
   const budget = (it.budgetCode || '').trim();
-  if (!customer && !budget) return '';
-  const parts = [customer, budget ? `Budget: ${budget}` : ''].filter(Boolean).join(' \u00b7 ');
+  if (!customer && !contact && !budget) return '';
+  const parts = [customer, contact, budget ? `Budget: ${budget}` : ''].filter(Boolean).join(' \u00b7 ');
   return `<div style="color:#94a3b8;font-size:11px;margin-top:2px">${escapeHtml(parts)}</div>`;
 };
 
@@ -124,12 +127,16 @@ const row = (label, value) =>
 const claimTable = (claim) => {
   const cur = claim.currency || 'HKD';
   const customer = (claim.customerName || '').trim();
+  const contactName = (claim.contactName || '').trim();
+  const contactPos = (claim.contactPosition || '').trim();
+  const contact = [contactName, contactPos].filter(Boolean).join(', ');
   const budget = (claim.budgetCode || '').trim();
   return `<table style="border-collapse:collapse;margin:18px 0">${row('Staff', escapeHtml(claim.staffName))}
   ${row('Type', escapeHtml(TYPE_LABELS[claim.expenseType] || claim.expenseType || ''))}
   ${row('Expense date', escapeHtml(claim.expenseDate))}
-  ${row('Description', escapeHtml(claim.description))}
+  ${row('Business purpose', escapeHtml(claim.description))}
   ${customer ? row('Customer', escapeHtml(customer)) : ''}
+  ${contact ? row('Contact', escapeHtml(contact)) : ''}
   ${budget ? row('Budget code', escapeHtml(budget)) : ''}
   ${row('Amount', cur === 'HKD' ? money(claim) : `${money(claim)} &times; ${fxText(claim.fxRate)} = ${moneyOf('HKD', hkdOf(claim))}`)}</table>`;
 };

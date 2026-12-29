@@ -292,9 +292,9 @@ const AdminExpenses: React.FC<AdminExpensesProps> = ({ claims, isLoading, error,
                     </td>
                     <td className="px-5 py-5 max-w-[180px]">
                       <p className="text-xs text-slate-600 truncate" title={c.description}>{c.description}</p>
-                      {(c.customerName || c.budgetCode) && (
+                      {(c.customerName || c.contactName || c.budgetCode) && (
                         <p className="text-[11px] text-slate-400 mt-1 truncate">
-                          {c.customerName}{c.customerName && c.budgetCode ? ' \u00b7 ' : ''}{c.budgetCode ? `Budget: ${c.budgetCode}` : ''}
+                          {[c.customerName, c.contactName && `${c.contactName}${c.contactPosition ? ` (${c.contactPosition})` : ''}`, c.budgetCode && `Budget: ${c.budgetCode}`].filter(Boolean).join(' \u00b7 ')}
                         </p>
                       )}
                     </td>
