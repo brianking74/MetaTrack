@@ -44,6 +44,34 @@ const stripSecrets = (a: Assessment): Assessment => {
   return rest as Assessment;
 };
 
+/**
+ * Fresh access token for privileged calls. supabase.auth.getSession()
+ * returns the CACHED session without checking the clock - a tab that
+ * sat idle past the 1-hour access-token expiry (laptop asleep, tab in
+ * the background, refresh-token rotation race) still hands out the old
+ * token, and the Netlify functions then answer 401 "Invalid or expired
+ * session". Refresh proactively whenever the token is missing or has
+ * expired (with a small clock-skew margin). If the refresh itself
+ * fails, the session is unsalvageable - clear it so the app's
+ * onSignedOut handler resets the UI to the login screen.
+ */
+export const freshAccessToken = async (): Promise<{ token: string; error?: string }> => {
+  if (!supabase) return { token: '', error: NOT_CONFIGURED_ERROR };
+  const { data } = await supabase.auth.getSession();
+  const session = data?.session;
+  const expiresAtMs = (session?.expires_at ?? 0) * 1000;
+  if (session?.access_token && expiresAtMs > Date.now() + 30_000) {
+    return { token: session.access_token };
+  }
+  const { data: refreshed, error } = await supabase.auth.refreshSession();
+  const newSession = refreshed?.session;
+  if (error || !newSession?.access_token) {
+    try { await supabase.auth.signOut(); } catch { /* already cleared */ }
+    return { token: '', error: 'Your session has expired - please log in again.' };
+  }
+  return { token: newSession.access_token };
+};
+
 export const supabaseService = {
   /** True when a Supabase Auth session exists (or can be restored). */
   async getSession(): Promise<{ email: string | null }> {

@@ -1,5 +1,5 @@
 
-import { supabase } from './supabase.ts';
+import { supabase, freshAccessToken } from './supabase.ts';
 import { ExpenseClaim, ExpenseClaimStatus } from '../types.ts';
 import { RECEIPT_ACCEPTED_TYPES, RECEIPT_MAX_MB, EXPENSE_CURRENCY, EXPENSE_GM_EMAIL, claimHkd } from '../constants.ts';
 import { compressReceiptImage } from './receiptImage.ts';
@@ -264,6 +264,17 @@ export const expensesService = {
     const claimId = uuid;
     const safeName = uploadFile.name.replace(/[^\w.\- ]+/g, '_').slice(-80) || 'receipt';
 
+    // 0) Make sure the Supabase session token is fresh before ANY
+    //    privileged call below (function upload AND claim insert).
+    //    getSession() returns the cached session; a tab that sat idle
+    //    past the 1-hour token expiry (laptop asleep, background tab)
+    //    used to hand out an expired token, which the function rejected
+    //    with 401 "Invalid or expired session". freshAccessToken()
+    //    refreshes when needed and clears a dead session so the user
+    //    lands back on the login screen.
+    const { error: sessionError } = await freshAccessToken();
+    if (sessionError) return { success: false, error: sessionError };
+
     // 1) Upload the receipt. Two backends:
     //    - OneDrive (VITE_RECEIPT_STORAGE=onedrive): the file goes to the
     //      client's own Microsoft 365 tenant via the server-side bridge
@@ -275,8 +286,7 @@ export const expensesService = {
     let receiptPath = '';
     if (ONEDRIVE_RECEIPTS) {
       try {
-        const { data: sessionData } = await supabase.auth.getSession();
-        const sessionToken = sessionData?.session?.access_token || '';
+        const { token: sessionToken } = await freshAccessToken();
         if (!sessionToken) {
           return { success: false, error: 'Your session has expired - please log in again.' };
         }
@@ -297,7 +307,8 @@ export const expensesService = {
           });
           const body = await res.json().catch(() => null);
           if (!res.ok || !body?.ok || !body?.uploadUrl) {
-            return { success: false, error: body?.error || `Receipt upload failed (HTTP ${res.status}).` };
+            const fail = body?.error || `Receipt upload failed (HTTP ${res.status}).`;
+            return { success: false, error: /session/i.test(fail) ? 'Your session has expired - please log in again.' : fail };
           }
           const put = await fetch(body.uploadUrl, {
             method: 'PUT',
@@ -326,7 +337,8 @@ export const expensesService = {
           });
           const body = await res.json().catch(() => null);
           if (!res.ok || !body?.ok) {
-            return { success: false, error: body?.error || `Receipt upload failed (HTTP ${res.status}).` };
+            const fail = body?.error || `Receipt upload failed (HTTP ${res.status}).`;
+            return { success: false, error: /session/i.test(fail) ? 'Your session has expired - please log in again.' : fail };
           }
           receiptFileId = body.fileId;
         }
@@ -394,8 +406,7 @@ export const expensesService = {
         // OneDrive cleanup relies on the owner-stamped file name, so it works
         // even though no claim row exists yet. Best-effort, like the emails.
         try {
-          const { data: sessionData } = await supabase.auth.getSession();
-          const sessionToken = sessionData?.session?.access_token || '';
+          const { token: sessionToken } = await freshAccessToken();
           if (sessionToken) {
             fetch(`/.netlify/functions/onedrive-receipt-upload?claimId=${claimId}&fileId=${encodeURIComponent(receiptFileId)}`, {
               method: 'DELETE',
@@ -424,6 +435,8 @@ export const expensesService = {
   /** All claims the signed-in user may see (RLS decides). */
   async getClaims(): Promise<{ data: ExpenseClaim[]; error?: string }> {
     if (!supabase) return { data: [], error: 'Supabase is not configured.' };
+    const { error: sessionError } = await freshAccessToken();
+    if (sessionError) return { data: [], error: sessionError };
     try {
       const { data, error } = await supabase
         .from(EXPENSES_TABLE)
@@ -459,6 +472,8 @@ export const expensesService = {
                      stage: 'manager' | 'gm' = 'manager'): Promise<{ success: boolean; error?: string }> {
     if (!supabase) return { success: false, error: 'Supabase is not configured.' };
     if (!group.length) return { success: false, error: 'No claims to review.' };
+    const { error: sessionError } = await freshAccessToken();
+    if (sessionError) return { success: false, error: sessionError };
 
     // Stage guard: every row must still be sitting at the expected stage so
     // a stale browser cannot double-review a claim that already moved on.
@@ -539,17 +554,21 @@ export const expensesService = {
    */
   async getReceiptUrl(claim: ExpenseClaim): Promise<{ url?: string; error?: string }> {
     if (!supabase) return { error: 'Supabase is not configured.' };
+    const { error: sessionError } = await freshAccessToken();
+    if (sessionError) return { error: sessionError };
     if (claim.receiptFileId) {
       try {
-        const { data: sessionData } = await supabase.auth.getSession();
-        const sessionToken = sessionData?.session?.access_token || '';
+        const { token: sessionToken } = await freshAccessToken();
         if (!sessionToken) return { error: 'Your session has expired - please log in again.' };
         const res = await fetch(
           `/.netlify/functions/onedrive-receipt-view?claimId=${encodeURIComponent(claim.id)}`,
           { headers: { Authorization: `Bearer ${sessionToken}` } }
         );
         const body = await res.json().catch(() => null);
-        if (!res.ok || !body?.url) return { error: body?.error || 'Could not open the receipt.' };
+        if (!res.ok || !body?.url) {
+          const fail = body?.error || 'Could not open the receipt.';
+          return { error: /session/i.test(fail) ? 'Your session has expired - please log in again.' : fail };
+        }
         return { url: body.url };
       } catch (err: any) {
         logRawDbError('getReceiptUrl/onedrive-fetch', err);
@@ -572,8 +591,7 @@ export const expensesService = {
       // OneDrive receipt: the upload function lets the administrator remove
       // any receipt (same ADMIN_EMAIL rule as create-staff). Best-effort.
       try {
-        const { data: sessionData } = await supabase.auth.getSession();
-        const sessionToken = sessionData?.session?.access_token || '';
+        const { token: sessionToken } = await freshAccessToken();
         if (sessionToken) {
           fetch(`/.netlify/functions/onedrive-receipt-upload?claimId=${encodeURIComponent(claim.id)}&fileId=${encodeURIComponent(claim.receiptFileId)}`, {
             method: 'DELETE',
