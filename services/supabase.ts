@@ -1,6 +1,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { Assessment } from '../types';
+import { mapDbError } from './dbErrors.ts';
 
 // Credentials are injected at build time from environment variables
 // (Netlify -> Site settings -> Environment variables, or .env.local for dev).
@@ -30,7 +31,9 @@ const mapAuthError = (message: string): string => {
   if (message.includes('Too many requests') || message.includes('rate limit')) {
     return 'Too many login attempts. Please wait a minute and try again.';
   }
-  return message;
+  // Unknown auth errors (platform outages, misconfiguration) must not show
+  // raw platform text on the sign-in screen.
+  return 'Sign-in is temporarily unavailable. Please try again in a minute, and contact the administrator if it keeps failing.';
 };
 
 // Passwords must never travel back into the database inside the JSON blob.
@@ -67,7 +70,7 @@ export const supabaseService = {
       if (err.message === 'Failed to fetch') {
         return { success: false, error: 'Network Error: Cannot reach Supabase. Check your connection or ad-blocker.' };
       }
-      return { success: false, error: err.message };
+      return { success: false, error: 'Something went wrong while contacting the sign-in service. Please try again in a minute.' };
     }
   },
 
@@ -118,7 +121,7 @@ export const supabaseService = {
       if (err.message === 'Failed to fetch') {
         return { success: false, error: 'Network Error: Cannot reach Supabase. Check your connection or ad-blocker.' };
       }
-      return { success: false, error: err.message };
+      return { success: false, error: 'Could not send the reset email. Please try again in a minute.' };
     }
   },
 
@@ -131,11 +134,11 @@ export const supabaseService = {
         if (error.message.includes('Auth session') || error.message.includes('session missing')) {
           return { success: false, error: 'This reset link has expired or was already used. Request a new link and try again.' };
         }
-        return { success: false, error: error.message };
+        return { success: false, error: 'Could not update the password. Please try again in a minute. (' + mapDbError(error, 'updatePassword') + ')' };
       }
       return { success: true };
     } catch (err: any) {
-      return { success: false, error: err.message };
+      return { success: false, error: 'Could not update the password. Please try again in a minute.' };
     }
   },
 
@@ -148,7 +151,7 @@ export const supabaseService = {
 
       if (error) {
         if (error.code === 'PGRST301') return { success: false, error: 'Database project is likely paused or key is invalid.' };
-        return { success: false, error: error.message };
+        return { success: false, error: mapDbError(error, 'checkConnection') };
       }
       return { success: true };
     } catch (err: any) {
@@ -156,7 +159,7 @@ export const supabaseService = {
       if (err.message === 'Failed to fetch') {
         return { success: false, error: 'Network Error: Cannot reach Supabase. Your project might be paused or blocked by an ad-blocker.' };
       }
-      return { success: false, error: err.message };
+      return { success: false, error: mapDbError(err, 'checkConnection') };
     }
   },
 
@@ -172,7 +175,7 @@ export const supabaseService = {
       if (error) throw error;
       return { data: (data || []).map(row => stripSecrets(row.data as Assessment)) };
     } catch (err: any) {
-      return { data: [], error: err.message || 'Failed to fetch assessments' };
+      return { data: [], error: mapDbError(err, 'getAllAssessments') };
     }
   },
 
@@ -194,14 +197,14 @@ export const supabaseService = {
         .upsert(payload, { onConflict: 'id' });
 
       if (error) {
-        return { success: false, error: `${error.code}: ${error.message}` };
+        return { success: false, error: mapDbError(error, 'bulkSaveAssessments') };
       }
 
       return { success: true };
     } catch (err: any) {
       const userError = err.message === 'Failed to fetch'
         ? 'Network Error: Connection to Database failed. Please check if your Supabase project is paused or if you are offline.'
-        : err.message;
+        : mapDbError(err, 'bulkSaveAssessments');
       return { success: false, error: userError };
     }
   },
@@ -227,7 +230,7 @@ export const supabaseService = {
     } catch (err: any) {
       const userError = err.message === 'Failed to fetch'
         ? 'Network Error: Connection to Database failed. Please check if your Supabase project is paused or if you are offline.'
-        : err.message;
+        : mapDbError(err, 'saveAssessment');
       return { success: false, error: userError };
     }
   },
@@ -235,7 +238,7 @@ export const supabaseService = {
   async deleteAssessment(id: string): Promise<{ success: boolean; error?: string }> {
     if (!supabase) return { success: false, error: NOT_CONFIGURED_ERROR };
     const { error } = await supabase.from('assessments').delete().eq('id', id);
-    if (error) return { success: false, error: error.message };
+    if (error) return { success: false, error: mapDbError(error, 'deleteAssessment') };
     return { success: true };
   },
 

@@ -117,7 +117,7 @@ const App: React.FC = () => {
 
       if (error) {
         setAssessments(loadCachedReviews());
-        setDbStatus({ connected: false, error: `Fetch error: ${error}` });
+        setDbStatus({ connected: false, error });
       } else {
         setAssessments(data);
         setDbStatus({ connected: true });
@@ -316,7 +316,7 @@ const App: React.FC = () => {
         const { data, error } = await supabaseService.getAllAssessments();
         if (error) {
           setAssessments(loadCachedReviews());
-          setDbStatus({ connected: false, error: `Fetch error: ${error}` });
+          setDbStatus({ connected: false, error });
         } else {
           setAssessments(data);
           setDbStatus({ connected: true });

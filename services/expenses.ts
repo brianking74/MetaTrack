@@ -3,6 +3,7 @@ import { supabase } from './supabase.ts';
 import { ExpenseClaim, ExpenseClaimStatus } from '../types.ts';
 import { RECEIPT_ACCEPTED_TYPES, RECEIPT_MAX_MB, EXPENSE_CURRENCY, EXPENSE_GM_EMAIL, claimHkd } from '../constants.ts';
 import { compressReceiptImage } from './receiptImage.ts';
+import { mapDbError, logRawDbError } from './dbErrors.ts';
 
 // ============================================================
 // Expense Claims service
@@ -102,11 +103,6 @@ const mapClaimToRow = (c: ExpenseClaim) => ({
   manager_reviewed_at: c.managerReviewedAt || null,
   finance_notified_at: c.financeNotifiedAt || null
 });
-
-const networkError = (err: any) =>
-  err?.message === 'Failed to fetch'
-    ? 'Network Error: Connection to Database failed. Please check if your Supabase project is paused or if you are offline.'
-    : (err?.message || 'Unexpected error');
 
 /** Best-effort email dispatch - never blocks or fails the UI action. */
 const notifyByEmail = (
@@ -335,7 +331,8 @@ export const expensesService = {
           receiptFileId = body.fileId;
         }
       } catch (err: any) {
-        return { success: false, error: 'Receipt upload failed: ' + (err?.message || 'network error') };
+        logRawDbError('submitClaim/upload-fetch', err);
+        return { success: false, error: 'Receipt upload failed. Please check your connection and try again.' };
       }
     } else {
       receiptPath = `${email}/${claimId}/${safeName}`;
@@ -343,10 +340,10 @@ export const expensesService = {
         .from(RECEIPT_BUCKET)
         .upload(receiptPath, uploadFile, { contentType: uploadFile.type || 'application/octet-stream', upsert: false });
       if (uploadError) {
-        const msg = uploadError.message?.includes('size')
-          ? `Receipt upload failed: file exceeds the ${RECEIPT_MAX_MB} MB limit.`
-          : `Receipt upload failed: ${uploadError.message}`;
-        return { success: false, error: msg };
+        if (uploadError.message?.includes('size')) {
+          return { success: false, error: `Receipt upload failed: file exceeds the ${RECEIPT_MAX_MB} MB limit.` };
+        }
+        return { success: false, error: 'Receipt upload failed. Please try again; if it keeps failing, contact the administrator. (' + mapDbError(uploadError, 'submitClaim/storage-upload') + ')' };
       }
     }
 
@@ -409,7 +406,15 @@ export const expensesService = {
       } else if (receiptPath) {
         supabase.storage.from(RECEIPT_BUCKET).remove([receiptPath]).catch?.(() => {});
       }
-      return { success: false, error: insertError.message };
+      const detail = mapDbError(insertError, 'submitClaim/insert');
+      return {
+        success: false,
+        // The receipt has already been cleaned up above, so nothing was saved.
+        error: detail.startsWith('The database is missing a required update')
+          ? detail + ' Your claim was not saved.'
+          : 'We could not save your claim. Nothing was submitted - please try again in a minute, or contact the administrator if it keeps failing. ('
+              + detail + ')'
+      };
     }
 
     if (opts?.notify !== false) notifyByEmail('submitted', claim);
@@ -427,7 +432,7 @@ export const expensesService = {
       if (error) throw error;
       return { data: (data || []).map(mapClaim) };
     } catch (err: any) {
-      return { data: [], error: networkError(err) };
+      return { data: [], error: mapDbError(err, 'getClaims') };
     }
   },
 
@@ -521,7 +526,7 @@ export const expensesService = {
       );
       return { success: true };
     } catch (err: any) {
-      return { success: false, error: networkError(err) };
+      return { success: false, error: 'Could not save the review. Please refresh the page and try again. (' + mapDbError(err, 'reviewClaims') + ')' };
     }
   },
 
@@ -547,13 +552,14 @@ export const expensesService = {
         if (!res.ok || !body?.url) return { error: body?.error || 'Could not open the receipt.' };
         return { url: body.url };
       } catch (err: any) {
-        return { error: 'Could not open the receipt: ' + (err?.message || 'network error') };
+        logRawDbError('getReceiptUrl/onedrive-fetch', err);
+        return { error: 'Could not open the receipt. Please check your connection and try again.' };
       }
     }
     const { data, error } = await supabase.storage
       .from(RECEIPT_BUCKET)
       .createSignedUrl(claim.receiptPath, 600); // valid 10 minutes
-    if (error || !data) return { error: error?.message || 'Could not open the receipt.' };
+    if (error || !data) return { error: 'Could not open the receipt. Please try again in a minute. (' + mapDbError(error, 'getReceiptUrl/signed-url') + ')' };
     return { url: data.signedUrl };
   },
 
@@ -561,7 +567,7 @@ export const expensesService = {
   async deleteClaim(claim: ExpenseClaim): Promise<{ success: boolean; error?: string }> {
     if (!supabase) return { success: false, error: 'Supabase is not configured.' };
     const { error } = await supabase.from(EXPENSES_TABLE).delete().eq('id', claim.id);
-    if (error) return { success: false, error: error.message };
+    if (error) return { success: false, error: 'Could not delete the claim. Please try again in a minute. (' + mapDbError(error, 'deleteClaim') + ')' };
     if (claim.receiptFileId) {
       // OneDrive receipt: the upload function lets the administrator remove
       // any receipt (same ADMIN_EMAIL rule as create-staff). Best-effort.
@@ -618,7 +624,7 @@ export const expensesService = {
         if ((error as any).code === 'PGRST205' || /schema cache|does not exist/i.test(msg)) {
           return { data: null, tableMissing: true };
         }
-        return { data: null, error: networkError(error) };
+        return { data: null, error: 'Could not load the budget. (' + mapDbError(error, 'getAnnualBudget') + ')' };
       }
       if (!data) return { data: null };
       return {
@@ -630,7 +636,7 @@ export const expensesService = {
         }
       };
     } catch (err: any) {
-      return { data: null, error: networkError(err) };
+      return { data: null, error: 'Could not load the budget. (' + mapDbError(err, 'getAnnualBudget') + ')' };
     }
   },
 
@@ -655,11 +661,11 @@ export const expensesService = {
         if ((error as any).code === 'PGRST205' || /schema cache|does not exist/i.test(msg)) {
           return { success: false, tableMissing: true, error: 'The budget table is not set up yet. Ask the administrator to run supabase/add_budget.sql.' };
         }
-        return { success: false, error: networkError(error) };
+        return { success: false, error: 'Could not save the budget. (' + mapDbError(error, 'saveAnnualBudget') + ')' };
       }
       return { success: true };
     } catch (err: any) {
-      return { success: false, error: networkError(err) };
+      return { success: false, error: 'Could not save the budget. (' + mapDbError(err, 'saveAnnualBudget') + ')' };
     }
   }
 };

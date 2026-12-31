@@ -1,5 +1,6 @@
 
 import { supabase } from './supabase.ts';
+import { mapDbError } from './dbErrors.ts';
 
 // ============================================================
 // Company FX rates service
@@ -31,7 +32,7 @@ export type CompanyRates = Record<string, FxRateInfo>;
 const networkError = (err: any, fallback: string) =>
   err?.message === 'Failed to fetch'
     ? 'Network Error: Connection to Database failed. Please check if your Supabase project is paused or if you are offline.'
-    : (err?.message || fallback);
+    : fallback + ' (' + mapDbError(err, 'fxRatesService') + ')';
 
 /** True when the expense_fx_rates table has not been created yet
  *  (PostgREST signals a missing table as PGRST205 / "Could not find"). */
