@@ -225,7 +225,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
       return;
     }
     setEditPwBusy(true);
-    const res = await supabaseService.setStaffPassword(editing.email, editPw);
+    const res = await supabaseService.setStaffPassword(editing.email, editPw, editingDisplayName);
     setEditPwBusy(false);
     if (!res.success) {
       setEditPwMsg({ ok: false, text: res.error || 'Could not update the password.' });
@@ -820,7 +820,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <div className="flex flex-wrap items-center justify-between gap-3">
                           <div className="min-w-0">
                             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Login password (optional)</p>
-                            <p className="text-[11px] text-slate-400 mt-0.5">Set a new password for this person's login and hand it to them directly - their next sign-in needs it. Sessions already open elsewhere expire on their own within the hour.</p>
+                            <p className="text-[11px] text-slate-400 mt-0.5">Set a new password for this person's login and hand it to them directly - their next sign-in needs it. If they have no login account yet, one is created with this password. Sessions already open elsewhere expire on their own within the hour.</p>
                           </div>
                           <div className="flex items-center gap-2">
                             <input

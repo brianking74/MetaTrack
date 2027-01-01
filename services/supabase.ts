@@ -257,14 +257,17 @@ export const supabaseService = {
   },
 
   /**
-   * ADMIN: set a new password for an existing staff member's login
-   * via the set-staff-password Netlify function (service_role stays
-   * server-side). Used from the Admin Hub's inline edit panel, next
-   * to the name corrections - no email reset link needed.
+   * ADMIN: set a new password for a staff member's login via the
+   * set-staff-password Netlify function (service_role stays server-side).
+   * Used from the Admin Hub's inline edit panel, next to the name
+   * corrections - no email reset link needed. If the person has no login
+   * account yet (registry entry without a login), the function creates it
+   * with this password; fullName is used for that new account's profile.
    */
   async setStaffPassword(
     email: string,
-    newPassword: string
+    newPassword: string,
+    fullName?: string
   ): Promise<{ success: boolean; message?: string; error?: string }> {
     if (!supabase) return { success: false, error: NOT_CONFIGURED_ERROR };
     try {
@@ -278,7 +281,11 @@ export const supabaseService = {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ email: email.toLowerCase().trim(), password: newPassword }),
+        body: JSON.stringify({
+          email: email.toLowerCase().trim(),
+          password: newPassword,
+          fullName: (fullName || '').trim() || undefined,
+        }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
