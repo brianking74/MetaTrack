@@ -121,6 +121,15 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [editManagerEmail, setEditManagerEmail] = useState('');
   const [editBusy, setEditBusy] = useState(false);
   const [editMsg, setEditMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // --- Set a new password inside the same edit panel (admin only) ---
+  // The admin types a fresh password for the person's LOGIN account;
+  // the set-staff-password function changes it server-side, so the
+  // admin can hand over a working password without the email reset
+  // link detour.
+  const [editPw, setEditPw] = useState('');
+  const [showEditPw, setShowEditPw] = useState(false);
+  const [editPwBusy, setEditPwBusy] = useState(false);
+  const [editPwMsg, setEditPwMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   // Everyone the admin could name as a line manager: every full name and
   // every manager name already present in the registry.
@@ -198,6 +207,36 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setEditManagerName(a.managerName || '');
     setEditManagerEmail(a.managerEmail || '');
     setEditMsg(null);
+    setEditPw('');
+    setShowEditPw(false);
+    setEditPwMsg(null);
+  };
+
+  /** Admin sets a fresh login password for the edited person. */
+  const handleEditPassword = async () => {
+    if (!editing) return;
+    setEditPwMsg(null);
+    if (!editing.email) {
+      setEditPwMsg({ ok: false, text: 'This registry entry has no email on file - a login account cannot be found.' });
+      return;
+    }
+    if (editPw.length < 6) {
+      setEditPwMsg({ ok: false, text: 'Password must be at least 6 characters.' });
+      return;
+    }
+    setEditPwBusy(true);
+    const res = await supabaseService.setStaffPassword(editing.email, editPw);
+    setEditPwBusy(false);
+    if (!res.success) {
+      setEditPwMsg({ ok: false, text: res.error || 'Could not update the password.' });
+      return;
+    }
+    setEditPwMsg({
+      ok: true,
+      text: res.message || `Password updated for ${editing.email}. Their next sign-in needs the new password - share it with them directly.`
+    });
+    setEditPw('');
+    setShowEditPw(false);
   };
 
   const handleEditSave = () => {
@@ -758,7 +797,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             Editing <span className="font-bold text-slate-500">{editing.email}</span>. Your corrections are saved to ALL of this person's registry records (mid-year + final) in one go, so the pair can never disagree again. The email address is the login identity and cannot be changed here - if the email itself is wrong, delete this entry and re-add the person via Add Staff.
                           </p>
                         </div>
-                        <button onClick={() => { setEditing(null); setEditMsg(null); }} className="text-slate-300 hover:text-slate-500 text-2xl leading-none" title="Close">&times;</button>
+                        <button onClick={() => { setEditing(null); setEditMsg(null); setEditPwMsg(null); }} className="text-slate-300 hover:text-slate-500 text-2xl leading-none" title="Close">&times;</button>
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
                         <div>
@@ -776,6 +815,34 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Line Manager Email</label>
                           <input type="email" value={editManagerEmail} onChange={e => setEditManagerEmail(e.target.value)} placeholder="manager@meta-bev.com" className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
                         </div>
+                      </div>
+                      <div className="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-3">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Login password (optional)</p>
+                            <p className="text-[11px] text-slate-400 mt-0.5">Set a new password for this person's login and hand it to them directly - their next sign-in needs it. Sessions already open elsewhere expire on their own within the hour.</p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type={showEditPw ? 'text' : 'password'}
+                              value={editPw}
+                              onChange={e => setEditPw(e.target.value)}
+                              placeholder="New password (min 6 characters)"
+                              className="w-56 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
+                            />
+                            <button onClick={() => setShowEditPw(v => !v)} className="text-[11px] font-bold text-slate-400 hover:text-slate-600 uppercase tracking-widest">
+                              {showEditPw ? 'Hide' : 'Show'}
+                            </button>
+                            <button onClick={handleEditPassword} disabled={editPwBusy || !editPw} className={`px-4 py-2 rounded-lg text-xs font-bold text-white transition-colors ${editPwBusy || !editPw ? 'bg-slate-300 cursor-not-allowed' : 'bg-slate-700 hover:bg-slate-800'}`}>
+                              {editPwBusy ? 'Updating...' : 'Update Password'}
+                            </button>
+                          </div>
+                        </div>
+                        {editPwMsg && (
+                          <div className={`mt-3 rounded-lg px-3 py-2 text-xs font-bold leading-relaxed ${editPwMsg.ok ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-red-50 text-red-600 border border-red-200'}`}>
+                            {editPwMsg.text}
+                          </div>
+                        )}
                       </div>
                       {editMsg && (
                         <div className={`mt-4 rounded-xl px-4 py-3 text-xs font-bold leading-relaxed ${editMsg.ok ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-red-50 text-red-600 border border-red-200'}`}>

@@ -303,5 +303,42 @@ export const supabaseService = {
         : String(err?.message || err);
       return { success: false, error: userError };
     }
+  },
+
+  /**
+   * ADMIN: set a new password for an existing staff member's login
+   * via the set-staff-password Netlify function (service_role stays
+   * server-side). Used from the Admin Hub's inline edit panel, next
+   * to the name corrections - no email reset link needed.
+   */
+  async setStaffPassword(
+    email: string,
+    newPassword: string
+  ): Promise<{ success: boolean; message?: string; error?: string }> {
+    if (!supabase) return { success: false, error: NOT_CONFIGURED_ERROR };
+    try {
+      const { token, error: sessionError } = await freshAccessToken();
+      if (sessionError || !token) {
+        return { success: false, error: sessionError || 'Your session has expired - please log in again.' };
+      }
+      const res = await fetch('/.netlify/functions/set-staff-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ email: email.toLowerCase().trim(), password: newPassword }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { success: false, error: body.error || `Server error ${res.status}` };
+      }
+      return { success: true, message: body.message };
+    } catch (err: any) {
+      const userError = err?.message === 'Failed to fetch'
+        ? 'Network error: could not reach the set-staff-password function.'
+        : String(err?.message || err);
+      return { success: false, error: userError };
+    }
   }
 };
