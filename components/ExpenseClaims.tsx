@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ExpenseClaim } from '../types.ts';
 import { expensesService, validateReceiptFile, newClaimGroupId, notifyClaimEvent, claimGroupKey } from '../services/expenses.ts';
-import { EXPENSE_TYPES, EXPENSE_CURRENCIES, expenseTypeLabel, formatMoney, claimHkd, isForeignCurrency, fxRateText, PAYMENT_TERMS_TEXT } from '../constants.ts';
+import { EXPENSE_TYPES, EXPENSE_CURRENCIES, BUSINESS_PURPOSES, BUSINESS_PURPOSE_OTHERS, expenseTypeLabel, formatMoney, claimHkd, isForeignCurrency, fxRateText, PAYMENT_TERMS_TEXT } from '../constants.ts';
 import { fxRatesService, CompanyRates } from '../services/fx.ts';
 import ClaimAmount from './ClaimAmount.tsx';
 
@@ -21,7 +21,6 @@ interface ClaimLine {
   key: string;
   expenseType: string;
   expenseDate: string;
-  description: string;
   amount: string;
   currency: string;      // EXPENSE_CURRENCIES code, default HKD
   fxRate: string;        // mirror of the company rate (manual entry only until the rates table exists)
@@ -29,6 +28,8 @@ interface ClaimLine {
   contactName: string;   // guest name (mandatory)
   contactPosition: string; // the guest's position / title (mandatory)
   contactCompany: string;  // optional guest company when different from the outlet
+  purpose: string;         // business purpose - one of BUSINESS_PURPOSES
+  purposeOther: string;    // free text when the purpose is "Others (please specify)"
   budgetCode: string;    // optional brand budget code, e.g. EST008
   file: File | null;
 }
@@ -40,13 +41,13 @@ const makeLineKey = (): string =>
   `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 // A new blank line. When "Add More" is pressed we copy the type, date,
-// currency and customer/budget details from the last line - most multi-claim
-// batches happen on the same day, same trip, same customer.
+// currency, business purpose and customer/budget details from the last
+// line - most multi-claim batches happen on the same day, same trip, same
+// customer.
 const makeLine = (copyFrom?: ClaimLine): ClaimLine => ({
   key: makeLineKey(),
   expenseType: copyFrom?.expenseType || EXPENSE_TYPES[0]?.code || '',
   expenseDate: copyFrom?.expenseDate || new Date().toISOString().split('T')[0],
-  description: '',
   amount: '',
   currency: copyFrom?.currency || 'HKD',
   fxRate: copyFrom?.fxRate || '1',
@@ -54,9 +55,18 @@ const makeLine = (copyFrom?: ClaimLine): ClaimLine => ({
   contactName: copyFrom?.contactName || '',
   contactPosition: copyFrom?.contactPosition || '',
   contactCompany: copyFrom?.contactCompany || '',
+  purpose: copyFrom?.purpose || '',
+  purposeOther: copyFrom?.purposeOther || '',
   budgetCode: copyFrom?.budgetCode || '',
   file: null,
 });
+
+// The dropdown feeds the existing `description` column - it is shown as the
+// business purpose everywhere (review screens, approval emails, My Claims)
+// so nothing outside this form had to change. "Others" is stored as
+// "Others: <what was typed>" so no database migration was needed.
+const storedBusinessPurpose = (l: Pick<ClaimLine, 'purpose' | 'purposeOther'>): string =>
+  l.purpose === BUSINESS_PURPOSE_OTHERS ? `Others: ${l.purposeOther.trim()}` : l.purpose;
 
 const StatusChip: React.FC<{ claim: ExpenseClaim }> = ({ claim }) => {
   const map: Record<string, { text: string; classes: string }> = {
@@ -229,10 +239,11 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
       const label = lines.length > 1 ? `Claim ${i + 1}: ` : '';
       if (!l.expenseType) return `${label}please choose an expense type.`;
       if (!l.expenseDate) return `${label}please choose the date of the expense.`;
-      if (!l.description.trim()) return `${label}please describe the expense (what it was for).`;
       if (!l.customerName.trim()) return `${label}please enter the outlet name.`;
       if (!l.contactName.trim()) return `${label}please enter the guest name.`;
       if (!l.contactPosition.trim()) return `${label}please enter the guest's position.`;
+      if (!l.purpose) return `${label}please choose the business purpose.`;
+      if (l.purpose === BUSINESS_PURPOSE_OTHERS && !l.purposeOther.trim()) return `${label}please specify the business purpose (you selected Others).`;
       const amt = parseFloat(l.amount);
       if (!amt || amt <= 0) return `${label}please enter a valid claim amount.`;
       if (isForeignCurrency(l.currency)) {
@@ -283,7 +294,7 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
           managerName,
           expenseType: line.expenseType,
           expenseDate: line.expenseDate,
-          description: line.description,
+          description: storedBusinessPurpose(line),
           amount: parseFloat(line.amount),
           currency: line.currency,
           fxRate: rateForLine(line) ?? 0, // validation guarantees a rate exists here
@@ -479,7 +490,7 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr_minmax(0,1.8fr)] gap-5">
                 {isForeignCurrency(line.currency) && (
                   <div>
                     <label className={labelClass}>Exchange Rate (HKD per 1 {line.currency})</label>
@@ -549,7 +560,7 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
                   />
                 </div>
                 <div>
-                  <label className={labelClass}>Guest Company Name (if not the same as the Outlet Name)</label>
+                  <label className={`${labelClass} md:whitespace-nowrap`}>Guest Company Name (if not the same as the Outlet Name)</label>
                   <input
                     type="text"
                     value={line.contactCompany}
@@ -560,16 +571,32 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
                 </div>
               </div>
 
-              <div>
-                <label className={labelClass}>Business Purpose</label>
-                <textarea
-                  value={line.description}
-                  onChange={(e) => updateLine(line.key, { description: e.target.value })}
-                  rows={2}
-                  placeholder="e.g. Client dinner with ABC Corp - quarterly business review"
-                  className={inputClass}
-                  required
-                />
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div>
+                  <label className={labelClass}>Business Purpose</label>
+                  <select
+                    value={line.purpose}
+                    onChange={(e) => updateLine(line.key, { purpose: e.target.value })}
+                    className={inputClass}
+                    required
+                  >
+                    <option value="" disabled>Choose the purpose...</option>
+                    {BUSINESS_PURPOSES.map(p => <option key={p} value={p}>{p}</option>)}
+                  </select>
+                </div>
+                {line.purpose === BUSINESS_PURPOSE_OTHERS && (
+                  <div className="md:col-span-2">
+                    <label className={labelClass}>If Others, Please Specify</label>
+                    <input
+                      type="text"
+                      value={line.purposeOther}
+                      onChange={(e) => updateLine(line.key, { purposeOther: e.target.value })}
+                      placeholder="e.g. Chinese New Year hampers for key clients"
+                      className={inputClass}
+                      required
+                    />
+                  </div>
+                )}
               </div>
 
               <div>

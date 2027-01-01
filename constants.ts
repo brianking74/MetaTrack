@@ -81,6 +81,13 @@ export const EXPENSE_TYPES: { code: string; label: string }[] = [
 export const expenseTypeLabel = (code: string): string =>
   EXPENSE_TYPES.find(t => t.code === code)?.label || code;
 
+// Business purpose options on the claim form. When "Others (please
+// specify)" is chosen a free-text box appears and the stored description
+// reads "Others: <what was typed>" - the existing description column keeps
+// working unchanged everywhere (review screens, emails, dashboards).
+export const BUSINESS_PURPOSES = ['PR', 'Business Hunting', 'Others (please specify)'];
+export const BUSINESS_PURPOSE_OTHERS = 'Others (please specify)';
+
 // Reporting currency - totals in the dashboard, analytics and emails are
 // always expressed in HKD. A claim can be made in any currency below;
 // the staff member enters the exchange rate and the portal stores both
