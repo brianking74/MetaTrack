@@ -47,6 +47,13 @@ export const EXPENSES_PILOT_EMAILS: string[] = [
   'florencey@meta-bev.com',
   'sophian@meta-bev.com',  // Sophia Ng - line manager for siksikc@meta-bev.com
   'ariell@meta-bev.com',   // added 2026-12-31
+  'laviek@meta-bev.com',   // added 2027-01-01
+  'jennyy@meta-bev.com',   // added 2027-01-01
+  'olivierb@meta-bev.com', // added 2027-01-01
+  'jamesc@meta-bev.com',   // added 2027-01-01
+  'ashleyb@meta-bev.com',  // added 2027-01-01
+  'maxt@meta-bev.com',     // added 2027-01-01
+  'harryt@meta-bev.com',   // added 2027-01-01
 ];
 
 // Empty list = open to everyone. Mirrors the Netlify receipt-upload function,
