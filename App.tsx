@@ -83,18 +83,6 @@ const App: React.FC = () => {
   const [authError, setAuthError] = useState("");
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [showLoginPw, setShowLoginPw] = useState(false);
-  // Self-service password reset (Supabase recovery email flow).
-  const [resetMode, setResetMode] = useState(false);
-  const [resetEmail, setResetEmail] = useState("");
-  const [resetSent, setResetSent] = useState(false);
-  const [isSendingReset, setIsSendingReset] = useState(false);
-  const [mustSetPassword, setMustSetPassword] = useState(false);
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [showNewPw, setShowNewPw] = useState(false);
-  const [showConfirmPw, setShowConfirmPw] = useState(false);
-  const [isSavingPassword, setIsSavingPassword] = useState(false);
-  const [passwordError, setPasswordError] = useState("");
 
   useEffect(() => {
     return () => {
@@ -170,17 +158,9 @@ const App: React.FC = () => {
       localStorage.removeItem(MY_CACHE_KEY);
     });
 
-    // A password-reset email lands back on this page with a recovery token
-    // in the URL; Supabase exchanges it for a session and fires
-    // PASSWORD_RECOVERY. Force the "create your new password" screen.
-    const unsubscribeRecovery = supabaseService.onPasswordRecovery(() => {
-      setMustSetPassword(true);
-    });
-
     return () => {
       cancelled = true;
       unsubscribe();
-      unsubscribeRecovery();
     };
   }, []);
 
@@ -252,89 +232,6 @@ const App: React.FC = () => {
     setAssessments([]);
     // Shared-computer hygiene: drop the cached reviews on sign-out.
     localStorage.removeItem(MY_CACHE_KEY);
-  };
-
-  // --- Self-service password reset (Supabase recovery email flow) ---
-  const openPasswordReset = () => {
-    setResetMode(true);
-    setResetSent(false);
-    setResetEmail("");
-    setAuthError("");
-  };
-
-  const backToSignIn = () => {
-    setResetMode(false);
-    setResetSent(false);
-    setAuthError("");
-  };
-
-  const handleSendResetEmail = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSendingReset(true);
-    setAuthError("");
-    try {
-      const result = await supabaseService.sendPasswordReset(resetEmail);
-      if (!result.success) {
-        setAuthError(result.error || 'Could not send the reset email.');
-        return;
-      }
-      // Supabase returns success even for unknown addresses (prevents
-      // account enumeration), so this confirmation is deliberately generic.
-      setResetSent(true);
-    } finally {
-      setIsSendingReset(false);
-    }
-  };
-
-  const handleSetNewPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setPasswordError("");
-    if (newPassword.length < 6) {
-      setPasswordError('Password must be at least 6 characters.');
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      setPasswordError('The two passwords do not match.');
-      return;
-    }
-    setIsSavingPassword(true);
-    try {
-      const result = await supabaseService.updatePassword(newPassword);
-      if (!result.success) {
-        setPasswordError(result.error || 'Could not update the password.');
-        return;
-      }
-      // Strip the recovery token from the address bar so a refresh does
-      // not re-trigger the recovery flow.
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
-      setNewPassword("");
-      setConfirmPassword("");
-      // The recovery link doubles as a signed-in session: take them
-      // straight into the portal (same role logic as enterWith above).
-      const { email } = await supabaseService.getSession();
-      if (email) {
-        const { data, error } = await supabaseService.getAllAssessments();
-        if (error) {
-          setAssessments(loadCachedReviews());
-          setDbStatus({ connected: false, error });
-        } else {
-          setAssessments(data);
-          setDbStatus({ connected: true });
-          cacheRelevantReviews(email, data);
-        }
-        setCurrentUserEmail(email);
-        if (isAdminEmail(email)) {
-          setRole('admin');
-        } else if (!error && (data.some(a => a.managerEmail.toLowerCase() === email) || email === EXPENSE_GM_EMAIL.toLowerCase())) {
-          setRole('manager');
-        } else {
-          setRole('staff');
-        }
-      }
-      setMustSetPassword(false);
-    } finally {
-      setIsSavingPassword(false);
-    }
   };
 
   const syncToCloud = async (updatedAssessments: Assessment[]): Promise<boolean> => {
@@ -473,86 +370,6 @@ const App: React.FC = () => {
     </div>
   );
 
-  // Opened via a password-reset email link: show the set-new-password
-  // screen regardless of whether a session was restored.
-  if (mustSetPassword) {
-    return (
-      <div className="min-h-screen bg-[#F4F5FA] flex flex-col items-center justify-center p-6 sm:p-12">
-        <div className="w-full max-w-md bg-white rounded-3xl border border-[#EAEAF0] shadow-[0_20px_60px_-15px_rgba(47,43,61,0.15)] p-8 sm:p-12">
-          <div className="max-w-[380px] mx-auto w-full">
-            <div className="mb-8"><Logo /></div>
-            <h1 className="text-[1.75rem] font-bold text-[#2F2B3D] tracking-tight mb-3">Create your new password</h1>
-            <p className="text-[13px] text-[#6D6684] mb-8">You opened a password reset link. Pick a new password for your account.</p>
-            <form onSubmit={handleSetNewPassword} className="space-y-4">
-              <div className="relative">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8AAB4] pointer-events-none">
-                  <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}><path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
-                </span>
-                <input
-                  type={showNewPw ? 'text' : 'password'}
-                  name="new-password"
-                  autoComplete="new-password"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  placeholder="New password"
-                  className="w-full pl-11 pr-11 py-3 bg-white border border-[#DBDAE3] rounded-[10px] text-[15px] text-[#2F2B3D] font-medium placeholder:text-[#A8AAB4] outline-none focus:border-[#7367F0] focus:ring-[3px] focus:ring-[#7367F0]/20 transition-all"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  required
-                />
-                <button type="button" onClick={() => setShowNewPw(!showNewPw)} aria-label={showNewPw ? 'Hide password' : 'Show password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A8AAB4] hover:text-[#7367F0] transition-colors">
-                  {showNewPw ? (
-                    <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}><path strokeLinecap="round" strokeLinejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29" /></svg>
-                  ) : (
-                    <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
-                  )}
-                </button>
-              </div>
-              <div className="relative">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8AAB4] pointer-events-none">
-                  <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}><path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
-                </span>
-                <input
-                  type={showConfirmPw ? 'text' : 'password'}
-                  name="confirm-password"
-                  autoComplete="new-password"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  placeholder="Re-enter new password"
-                  className="w-full pl-11 pr-11 py-3 bg-white border border-[#DBDAE3] rounded-[10px] text-[15px] text-[#2F2B3D] font-medium placeholder:text-[#A8AAB4] outline-none focus:border-[#7367F0] focus:ring-[3px] focus:ring-[#7367F0]/20 transition-all"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  required
-                />
-                <button type="button" onClick={() => setShowConfirmPw(!showConfirmPw)} aria-label={showConfirmPw ? 'Hide password' : 'Show password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A8AAB4] hover:text-[#7367F0] transition-colors">
-                  {showConfirmPw ? (
-                    <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}><path strokeLinecap="round" strokeLinejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29" /></svg>
-                  ) : (
-                    <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
-                  )}
-                </button>
-              </div>
-              <button type="submit" disabled={isSavingPassword} className="w-full bg-[#7367F0] hover:bg-[#685DD8] text-white py-3 rounded-[10px] font-semibold text-[15px] shadow-[0_8px_16px_-6px_rgba(115,103,240,0.5)] transition-all active:scale-[0.98] disabled:opacity-60">
-                {isSavingPassword ? 'Saving...' : 'Save new password'}
-              </button>
-              {passwordError && (
-                <div className="p-4 rounded-[10px] bg-[#FE4956]/10 border border-[#FE4956]/25">
-                  <p className="text-[13px] font-semibold text-[#E23A46]">{passwordError}</p>
-                  {passwordError.includes('expired') && (
-                    <button type="button" onClick={() => { setMustSetPassword(false); openPasswordReset(); }} className="mt-2 text-[13px] font-semibold text-[#7367F0] hover:text-[#685DD8] transition-colors">Request a new link</button>
-                  )}
-                </div>
-              )}
-            </form>
-          </div>
-        </div>
-        <p className="mt-8 text-[11px] font-bold text-[#A8AAB4] uppercase tracking-[0.25em]">METABEV Employee Portal</p>
-      </div>
-    );
-  }
-
   if (!role) {
     return (
       <div className="min-h-screen bg-[#F4F5FA] flex flex-col items-center justify-center p-6 sm:p-12">
@@ -581,51 +398,6 @@ const App: React.FC = () => {
           <div className="md:w-1/2 p-8 sm:p-12 lg:px-14 lg:py-14 flex flex-col justify-center bg-white">
             <div className="max-w-[380px] mx-auto w-full">
               <div className="mb-8"><Logo /></div>
-              {resetMode ? (
-                <>
-                  <h1 className="text-[1.75rem] font-bold text-[#2F2B3D] tracking-tight mb-6">Reset your password</h1>
-                  {resetSent ? (
-                    <div>
-                      <div className="p-4 rounded-[10px] bg-emerald-50 border border-emerald-200 mb-6">
-                        <p className="text-[13px] font-semibold text-emerald-700">Check your inbox - a reset link is on its way to {resetEmail}. If it does not arrive within a few minutes, check the spam folder.</p>
-                      </div>
-                      <button type="button" onClick={backToSignIn} className="text-[13px] font-semibold text-[#7367F0] hover:text-[#685DD8] transition-colors">Back to sign in</button>
-                    </div>
-                  ) : (
-                    <form onSubmit={handleSendResetEmail} className="space-y-4">
-                      <p className="text-[13px] text-[#6D6684] -mt-3">Enter the email you sign in with and we will send you a link to set a new password.</p>
-                      <div className="relative">
-                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8AAB4] pointer-events-none">
-                          <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}><path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
-                        </span>
-                        <input
-                          type="email"
-                          name="reset-email"
-                          autoComplete="email"
-                          autoCapitalize="none"
-                          autoCorrect="off"
-                          spellCheck={false}
-                          placeholder="Enter your email"
-                          className="w-full pl-11 pr-4 py-3 bg-white border border-[#DBDAE3] rounded-[10px] text-[15px] text-[#2F2B3D] font-medium placeholder:text-[#A8AAB4] outline-none focus:border-[#7367F0] focus:ring-[3px] focus:ring-[#7367F0]/20 transition-all"
-                          value={resetEmail}
-                          onChange={(e) => setResetEmail(e.target.value)}
-                          required
-                        />
-                      </div>
-                      <button type="submit" disabled={isSendingReset} className="w-full bg-[#7367F0] hover:bg-[#685DD8] text-white py-3 rounded-[10px] font-semibold text-[15px] shadow-[0_8px_16px_-6px_rgba(115,103,240,0.5)] transition-all active:scale-[0.98] disabled:opacity-60">
-                        {isSendingReset ? 'Sending...' : 'Send reset link'}
-                      </button>
-                      {authError && (
-                        <div className="p-4 rounded-[10px] bg-[#FE4956]/10 border border-[#FE4956]/25">
-                          <p className="text-[13px] font-semibold text-[#E23A46]">{authError}</p>
-                        </div>
-                      )}
-                      <button type="button" onClick={backToSignIn} className="text-[13px] font-semibold text-[#7367F0] hover:text-[#685DD8] transition-colors">Back to sign in</button>
-                    </form>
-                  )}
-                </>
-              ) : (
-                <>
               <h1 className="text-[1.75rem] font-bold text-[#2F2B3D] tracking-tight mb-8">Employee Portal</h1>
               <p className="text-[13px] text-[#6D6684] -mt-4 mb-6">Managers and team members use the same login - your view opens automatically.</p>
               <form onSubmit={handleLogin} className="space-y-4">
@@ -680,9 +452,6 @@ const App: React.FC = () => {
                 <div className="mt-5 p-4 rounded-[10px] bg-[#FE4956]/10 border border-[#FE4956]/25">
                   <p className="text-[13px] font-semibold text-[#E23A46]">{authError}</p>
                 </div>
-              )}
-              <button type="button" onClick={openPasswordReset} className="mt-5 text-[13px] font-semibold text-[#7367F0] hover:text-[#685DD8] transition-colors block mx-auto">Forgot your password?</button>
-                </>
               )}
             </div>
           </div>

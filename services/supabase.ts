@@ -120,55 +120,6 @@ export const supabaseService = {
     return () => data.subscription.unsubscribe();
   },
 
-  /** Fires PASSWORD_RECOVERY when the app is opened via a reset-email link. */
-  onPasswordRecovery(callback: () => void): () => void {
-    if (!supabase) return () => {};
-    const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'PASSWORD_RECOVERY') callback();
-    });
-    return () => data.subscription.unsubscribe();
-  },
-
-  /**
-   * Sends the self-service "set a new password" email. Supabase replies
-   * with success even for unknown addresses (prevents account
-   * enumeration) - the caller must show a generic confirmation.
-   */
-  async sendPasswordReset(email: string): Promise<{ success: boolean; error?: string }> {
-    if (!supabase) return { success: false, error: NOT_CONFIGURED_ERROR };
-    try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email.toLowerCase().trim(), {
-        // The email link lands back on this same SPA; Supabase appends the
-        // recovery token as a URL fragment. The site URL must be whitelisted
-        // under Supabase -> Authentication -> URL Configuration -> Redirect URLs.
-        redirectTo: window.location.origin + window.location.pathname,
-      });
-      if (error) return { success: false, error: mapAuthError(error.message) };
-      return { success: true };
-    } catch (err: any) {
-      if (err.message === 'Failed to fetch') {
-        return { success: false, error: 'Network Error: Cannot reach Supabase. Check your connection or ad-blocker.' };
-      }
-      return { success: false, error: 'Could not send the reset email. Please try again in a minute.' };
-    }
-  },
-
-  /** Sets a new password for the user whose recovery link created the session. */
-  async updatePassword(newPassword: string): Promise<{ success: boolean; error?: string }> {
-    if (!supabase) return { success: false, error: NOT_CONFIGURED_ERROR };
-    try {
-      const { error } = await supabase.auth.updateUser({ password: newPassword });
-      if (error) {
-        if (error.message.includes('Auth session') || error.message.includes('session missing')) {
-          return { success: false, error: 'This reset link has expired or was already used. Request a new link and try again.' };
-        }
-        return { success: false, error: 'Could not update the password. Please try again in a minute. (' + mapDbError(error, 'updatePassword') + ')' };
-      }
-      return { success: true };
-    } catch (err: any) {
-      return { success: false, error: 'Could not update the password. Please try again in a minute.' };
-    }
-  },
 
   async checkConnection(): Promise<{ success: boolean; error?: string }> {
     if (!supabase) return { success: false, error: NOT_CONFIGURED_ERROR };
