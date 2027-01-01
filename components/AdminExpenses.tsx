@@ -294,7 +294,7 @@ const AdminExpenses: React.FC<AdminExpensesProps> = ({ claims, isLoading, error,
                       <p className="text-xs text-slate-600 truncate" title={c.description}>{c.description}</p>
                       {(c.customerName || c.contactName || c.budgetCode) && (
                         <p className="text-[11px] text-slate-400 mt-1 truncate">
-                          {[c.customerName, c.contactName && `${c.contactName}${c.contactPosition ? ` (${c.contactPosition})` : ''}`, c.budgetCode && `Budget: ${c.budgetCode}`].filter(Boolean).join(' \u00b7 ')}
+                          {[c.customerName, c.contactName && `${c.contactName}${c.contactPosition ? ` (${c.contactPosition})` : ''}`, c.contactCompany && `Guest company: ${c.contactCompany}`, c.budgetCode && `Budget: ${c.budgetCode}`].filter(Boolean).join(' \u00b7 ')}
                         </p>
                       )}
                     </td>

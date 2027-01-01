@@ -106,9 +106,10 @@ const metaLine = (it) => {
   const contactName = (it.contactName || '').trim();
   const contactPos = (it.contactPosition || '').trim();
   const contact = contactName ? `${contactName}${contactPos ? ` (${contactPos})` : ''}` : '';
+  const company = (it.contactCompany || '').trim();
   const budget = (it.budgetCode || '').trim();
-  if (!customer && !contact && !budget) return '';
-  const parts = [customer, contact, budget ? `Budget: ${budget}` : ''].filter(Boolean).join(' \u00b7 ');
+  if (!customer && !contact && !company && !budget) return '';
+  const parts = [customer, contact, company ? `Guest company: ${company}` : '', budget ? `Budget: ${budget}` : ''].filter(Boolean).join(' \u00b7 ');
   return `<div style="color:#94a3b8;font-size:11px;margin-top:2px">${escapeHtml(parts)}</div>`;
 };
 
@@ -130,13 +131,15 @@ const claimTable = (claim) => {
   const contactName = (claim.contactName || '').trim();
   const contactPos = (claim.contactPosition || '').trim();
   const contact = [contactName, contactPos].filter(Boolean).join(', ');
+  const company = (claim.contactCompany || '').trim();
   const budget = (claim.budgetCode || '').trim();
   return `<table style="border-collapse:collapse;margin:18px 0">${row('Staff', escapeHtml(claim.staffName))}
   ${row('Type', escapeHtml(TYPE_LABELS[claim.expenseType] || claim.expenseType || ''))}
   ${row('Expense date', escapeHtml(claim.expenseDate))}
   ${row('Business purpose', escapeHtml(claim.description))}
-  ${customer ? row('Customer', escapeHtml(customer)) : ''}
-  ${contact ? row('Contact', escapeHtml(contact)) : ''}
+  ${customer ? row('Outlet (meal location)', escapeHtml(customer)) : ''}
+  ${contact ? row('Guest', escapeHtml(contact)) : ''}
+  ${company ? row('Guest company', escapeHtml(company)) : ''}
   ${budget ? row('Budget code', escapeHtml(budget)) : ''}
   ${row('Amount', cur === 'HKD' ? money(claim) : `${money(claim)} &times; ${fxText(claim.fxRate)} = ${moneyOf('HKD', hkdOf(claim))}`)}</table>`;
 };

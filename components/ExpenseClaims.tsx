@@ -25,9 +25,10 @@ interface ClaimLine {
   amount: string;
   currency: string;      // EXPENSE_CURRENCIES code, default HKD
   fxRate: string;        // mirror of the company rate (manual entry only until the rates table exists)
-  customerName: string;  // customer/client the expense was for (mandatory)
-  contactName: string;   // contact person at the customer (mandatory)
-  contactPosition: string; // the contact person's position / title (mandatory)
+  customerName: string;  // outlet name (meal location) the expense was for (mandatory)
+  contactName: string;   // guest name (mandatory)
+  contactPosition: string; // the guest's position / title (mandatory)
+  contactCompany: string;  // optional guest company when different from the outlet
   budgetCode: string;    // optional brand budget code, e.g. EST008
   file: File | null;
 }
@@ -52,6 +53,7 @@ const makeLine = (copyFrom?: ClaimLine): ClaimLine => ({
   customerName: copyFrom?.customerName || '',
   contactName: copyFrom?.contactName || '',
   contactPosition: copyFrom?.contactPosition || '',
+  contactCompany: copyFrom?.contactCompany || '',
   budgetCode: copyFrom?.budgetCode || '',
   file: null,
 });
@@ -228,9 +230,9 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
       if (!l.expenseType) return `${label}please choose an expense type.`;
       if (!l.expenseDate) return `${label}please choose the date of the expense.`;
       if (!l.description.trim()) return `${label}please describe the expense (what it was for).`;
-      if (!l.customerName.trim()) return `${label}please enter the customer name.`;
-      if (!l.contactName.trim()) return `${label}please enter the contact name at the customer.`;
-      if (!l.contactPosition.trim()) return `${label}please enter the contact's position.`;
+      if (!l.customerName.trim()) return `${label}please enter the outlet name.`;
+      if (!l.contactName.trim()) return `${label}please enter the guest name.`;
+      if (!l.contactPosition.trim()) return `${label}please enter the guest's position.`;
       const amt = parseFloat(l.amount);
       if (!amt || amt <= 0) return `${label}please enter a valid claim amount.`;
       if (isForeignCurrency(l.currency)) {
@@ -288,6 +290,7 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
           customerName: line.customerName,
           contactName: line.contactName,
           contactPosition: line.contactPosition,
+          contactCompany: line.contactCompany,
           budgetCode: line.budgetCode
         }, line.file!, { claimGroupId: groupId, notify: false });
 
@@ -513,18 +516,18 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
                   </div>
                 )}
                 <div className="md:col-span-2">
-                  <label className={labelClass}>Customer Name</label>
+                  <label className={labelClass}>Outlet Name (Meal Location)</label>
                   <input
                     type="text"
                     value={line.customerName}
                     onChange={(e) => updateLine(line.key, { customerName: e.target.value })}
-                    placeholder="e.g. ABC Corp"
+                    placeholder="e.g. ABC Restaurant"
                     className={inputClass}
                     required
                   />
                 </div>
                 <div>
-                  <label className={labelClass}>Contact Name</label>
+                  <label className={labelClass}>Guest Name</label>
                   <input
                     type="text"
                     value={line.contactName}
@@ -535,7 +538,7 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
                   />
                 </div>
                 <div>
-                  <label className={labelClass}>Contact Position</label>
+                  <label className={labelClass}>Guest Position</label>
                   <input
                     type="text"
                     value={line.contactPosition}
@@ -543,6 +546,16 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
                     placeholder="e.g. Purchasing Manager"
                     className={inputClass}
                     required
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Guest Company Name (if not the same as the Outlet Name)</label>
+                  <input
+                    type="text"
+                    value={line.contactCompany}
+                    onChange={(e) => updateLine(line.key, { contactCompany: e.target.value })}
+                    placeholder="Leave blank if same as the outlet"
+                    className={inputClass}
                   />
                 </div>
               </div>
@@ -658,7 +671,7 @@ const ExpenseClaims: React.FC<ExpenseClaimsProps> = ({ staffName, staffEmail, ma
                       <p className="text-xs text-slate-600 truncate" title={c.description}>{c.description}</p>
                       {(c.customerName || c.contactName || c.budgetCode) && (
                         <p className="text-[11px] text-slate-400 mt-1 truncate">
-                          {[c.customerName, c.contactName && `${c.contactName}${c.contactPosition ? ` (${c.contactPosition})` : ''}`, c.budgetCode && `Budget: ${c.budgetCode}`].filter(Boolean).join(' \u00b7 ')}
+                          {[c.customerName, c.contactName && `${c.contactName}${c.contactPosition ? ` (${c.contactPosition})` : ''}`, c.contactCompany && `Guest company: ${c.contactCompany}`, c.budgetCode && `Budget: ${c.budgetCode}`].filter(Boolean).join(' \u00b7 ')}
                         </p>
                       )}
                       {c.reviewComment && <p className="text-[11px] text-slate-400 italic mt-1 truncate" title={c.reviewComment}>Mgr: "{c.reviewComment}"</p>}

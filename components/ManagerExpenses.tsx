@@ -93,7 +93,7 @@ const ClaimReviewCard: React.FC<{
               <p className="text-sm text-slate-600">{c.description}</p>
               {(c.customerName || c.contactName || c.budgetCode) && (
                 <p className="text-[11px] text-slate-400 mt-0.5 truncate">
-                  {[c.customerName, c.contactName && `${c.contactName}${c.contactPosition ? ` (${c.contactPosition})` : ''}`, c.budgetCode && `Budget: ${c.budgetCode}`].filter(Boolean).join(' \u00b7 ')}
+                  {[c.customerName, c.contactName && `${c.contactName}${c.contactPosition ? ` (${c.contactPosition})` : ''}`, c.contactCompany && `Guest company: ${c.contactCompany}`, c.budgetCode && `Budget: ${c.budgetCode}`].filter(Boolean).join(' \u00b7 ')}
                 </p>
               )}
             </div>
@@ -239,7 +239,7 @@ const ManagerExpenses: React.FC<ManagerExpensesProps> = ({ claims, isLoading, er
                       <p className="text-xs text-slate-600 truncate" title={c.description}>{c.description}</p>
                       {(c.customerName || c.contactName || c.budgetCode) && (
                         <p className="text-[11px] text-slate-400 mt-1 truncate">
-                          {[c.customerName, c.contactName && `${c.contactName}${c.contactPosition ? ` (${c.contactPosition})` : ''}`, c.budgetCode && `Budget: ${c.budgetCode}`].filter(Boolean).join(' \u00b7 ')}
+                          {[c.customerName, c.contactName && `${c.contactName}${c.contactPosition ? ` (${c.contactPosition})` : ''}`, c.contactCompany && `Guest company: ${c.contactCompany}`, c.budgetCode && `Budget: ${c.budgetCode}`].filter(Boolean).join(' \u00b7 ')}
                         </p>
                       )}
                       {c.reviewComment && <p className="text-[11px] text-slate-400 italic mt-1 truncate" title={c.reviewComment}>"{c.reviewComment}"</p>}

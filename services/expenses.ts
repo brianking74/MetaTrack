@@ -52,6 +52,7 @@ const mapClaim = (row: any): ExpenseClaim => ({
   budgetCode: row.budget_code || '',
   contactName: row.contact_name || '',
   contactPosition: row.contact_position || '',
+  contactCompany: row.contact_company || '',
   receiptPath: row.receipt_path || '',
   receiptName: row.receipt_name,
   receiptType: row.receipt_type,
@@ -87,6 +88,7 @@ const mapClaimToRow = (c: ExpenseClaim) => ({
   budget_code: c.budgetCode?.trim() || null,
   contact_name: c.contactName?.trim() || null,
   contact_position: c.contactPosition?.trim() || null,
+  contact_company: c.contactCompany?.trim() || null,
   receipt_path: c.receiptPath || null,
   receipt_name: c.receiptName,
   receipt_type: c.receiptType,
@@ -145,7 +147,8 @@ export const notifyClaimEvent = (
     customerName: c.customerName,
     budgetCode: c.budgetCode,
     contactName: c.contactName,
-    contactPosition: c.contactPosition
+    contactPosition: c.contactPosition,
+    contactCompany: c.contactCompany
   }));
   notifyByEmail(event, claims[0], items, claims.reduce((t, c) => t + claimHkd(c), 0));
 };
@@ -231,9 +234,10 @@ export const expensesService = {
     amount: number;
     currency?: string;      // default HKD
     fxRate?: number;        // HKD per 1 unit of currency; forced to 1 for HKD
-    customerName?: string;
-    contactName?: string;     // mandatory: person at the customer
-    contactPosition?: string; // mandatory: their position / title
+    customerName?: string;    // mandatory: outlet (meal location)
+    contactName?: string;     // mandatory: guest name
+    contactPosition?: string; // mandatory: guest's position / title
+    contactCompany?: string;  // optional: guest company when different from the outlet
     budgetCode?: string;      // optional brand budget code
   }, file: File, opts?: {
     claimGroupId?: string;  // shared id linking all lines of one submission
@@ -247,7 +251,7 @@ export const expensesService = {
       return { success: false, error: 'No manager is on file for your account. Please contact your administrator.' };
     }
     if (!input.customerName?.trim() || !input.contactName?.trim() || !input.contactPosition?.trim()) {
-      return { success: false, error: 'Customer name, contact name and contact position are required.' };
+      return { success: false, error: 'Outlet name, guest name and guest position are required.' };
     }
 
     const fileError = validateReceiptFile(file);
@@ -387,6 +391,7 @@ export const expensesService = {
       budgetCode: input.budgetCode?.trim() || '',
       contactName: input.contactName?.trim() || '',
       contactPosition: input.contactPosition?.trim() || '',
+      contactCompany: input.contactCompany?.trim() || '',
       receiptPath,
       receiptName: file.name,
       receiptType: uploadFile.type || file.type || 'application/octet-stream',

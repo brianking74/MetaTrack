@@ -32,9 +32,10 @@ export interface ExpenseClaim {
   currency: string;         // 'HKD' or any EXPENSE_CURRENCIES code
   fxRate?: number;          // HKD per 1 unit of currency (1 for HKD)
   amountHkd?: number;       // HKD reporting value = amount * fxRate
-  customerName?: string;    // customer/client the expense was for (mandatory since patch 0031)
-  contactName?: string;     // contact person at the customer (mandatory since patch 0031)
-  contactPosition?: string; // the contact person's position / title (mandatory since patch 0031)
+  customerName?: string;    // outlet name (meal location) the expense was for (mandatory since patch 0031)
+  contactName?: string;     // guest name (mandatory since patch 0031)
+  contactPosition?: string; // the guest's position / title (mandatory since patch 0031)
+  contactCompany?: string;  // optional guest company when different from the outlet (patch 0037)
   budgetCode?: string;      // optional brand budget code, e.g. 'EST008'
   receiptPath: string;      // Supabase Storage path (<email>/<claim id>/<file>) for legacy claims; '' when the receipt lives in OneDrive
   receiptName: string;
